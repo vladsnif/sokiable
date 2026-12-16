@@ -1,5 +1,7 @@
 # Sokiable
 
+*Вимова:* **/sɔ.kiˈa.blɛ/** *(сокіа́бле)*
+
 [English](README.md)
 
 ![Виділи текст, натисни ⌃⌥T](app/docs/demo.gif)

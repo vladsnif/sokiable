@@ -1,5 +1,7 @@
 # Sokiable
 
+*Pronounced* **/sɔ.kiˈa.blɛ/** *— “so-kee-AH-bleh”.*
+
 **An offline English dictionary in your Mac menu bar.** Select English text in any app, press
 **⌃⌥T**, and a small panel shows the translation, the meaning of every word, and lets you save
 new words to your own vocabulary list. Text in a screenshot or image works too (**⌃⌥O**).
