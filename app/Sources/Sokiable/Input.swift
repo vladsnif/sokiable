@@ -65,14 +65,14 @@ enum SelectionReader {
         }
     }
 
-    /// Calls back once ⌃⌥⌘⇧ are physically up (at most ~0.6 s), with the wait in ms.
+    /// Calls back once ⌃⌥⌘⇧ are physically up (at most 1.5 s), with the wait in ms.
     static func whenModifiersReleased(_ then: @escaping (Int) -> Void) {
         var waited = 0
         func check() {
             // combinedSessionState follows the physical keys; hidSystemState lags about a second.
             let held = CGEventSource.flagsState(.combinedSessionState)
                 .intersection([.maskAlternate, .maskControl, .maskCommand, .maskShift])
-            if !held.isEmpty && waited < 24 {
+            if !held.isEmpty && waited < 60 {
                 waited += 1
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.025, execute: check)
             } else {
@@ -149,18 +149,14 @@ enum ImageText {
             if !saved.isEmpty { pb.writeObjects(saved) }
         }
 
+        // A newer press replaces an earlier capture still waiting (e.g. one cancelled with Esc),
+        // so two captures never fight over the clipboard.
+        generation += 1
+        let mine = generation
+
         // The ⌃⌥ of our own hotkey may still be held; a held ⌥ would turn ⌃⇧⌘4 into another shortcut.
-        var waited = 0
-        func pressWhenModifiersReleased() {
-            // combinedSessionState follows the physical keys; hidSystemState kept reporting
-            // ⌃⌥ as held for the whole second after release.
-            let held = CGEventSource.flagsState(.combinedSessionState)
-                .intersection([.maskAlternate, .maskControl, .maskCommand, .maskShift])
-            if !held.isEmpty && waited < 16 {   // at most 400 ms
-                waited += 1
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.025, execute: pressWhenModifiersReleased)
-                return
-            }
+        SelectionReader.whenModifiersReleased { waited in
+            guard mine == generation else { return }
             let src = CGEventSource(stateID: .hidSystemState)
             let flags: CGEventFlags = [.maskCommand, .maskShift, .maskControl]
             for down in [true, false] {
@@ -168,12 +164,13 @@ enum ImageText {
                 e?.flags = flags
                 e?.post(tap: .cghidEventTap)
             }
-            sokiableLog.notice("region: posted ⌃⇧⌘4 after waiting \(waited * 25, privacy: .public) ms for modifiers")
+            sokiableLog.notice("region: posted ⌃⇧⌘4 after waiting \(waited, privacy: .public) ms for modifiers")
             poll(deadline: Date().addingTimeInterval(60))
         }
 
         // Wait for the screenshot to land on the clipboard (Esc in the system UI → nothing arrives).
         func poll(deadline: Date) {
+            guard mine == generation else { return }
             if pb.changeCount != before {
                 let img = NSImage(pasteboard: pb)
                 sokiableLog.notice("region: clipboard changed, image=\(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none", privacy: .public)")
@@ -187,8 +184,9 @@ enum ImageText {
             }
         }
 
-        pressWhenModifiersReleased()
     }
+
+    private static var generation = 0
 
     static func recognize(cgImage: CGImage, completion: @escaping (String) -> Void) {
         let req = VNRecognizeTextRequest { req, _ in
