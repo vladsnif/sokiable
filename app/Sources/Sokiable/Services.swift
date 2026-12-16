@@ -222,14 +222,17 @@ enum Explainer {
         }
         text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if p.terminationStatus == 0, !text.isEmpty { return .success(text) }
-        let e = (String(data: errData, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        // Some CLIs (claude -p) print their errors to stdout, so look at both.
+        let errText = (String(data: errData, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let e = errText.isEmpty ? text : errText + "\n" + text
         if agent == .codex, e.contains("ENOENT"), e.contains("codex-darwin") {
             return .failure(err("Codex is not fully installed: its binary is missing. Reinstall it: npm i -g @openai/codex"))
         }
-        if e.contains("401") || e.localizedCaseInsensitiveContains("sign in again") || e.localizedCaseInsensitiveContains("not logged in") {
+        if e.contains("401") || e.localizedCaseInsensitiveContains("sign in again") || e.localizedCaseInsensitiveContains("not logged in")
+            || e.localizedCaseInsensitiveContains("failed to authenticate") || e.localizedCaseInsensitiveContains("auth login") {
             let fix: String
             switch agent {
-            case .claude: fix = "claude, then /login"
+            case .claude: fix = "claude auth login"
             case .codex: fix = "codex logout && codex login"
             case .copilot: fix = "copilot, then /login"
             }

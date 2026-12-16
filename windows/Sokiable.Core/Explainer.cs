@@ -101,10 +101,12 @@ public static class Explainer
         if (p.ExitCode == 0 && output.Trim().Length > 0) return output.Trim();
 
         var low = (errors + output).ToLowerInvariant();
-        if (low.Contains("401") || low.Contains("sign in again") || low.Contains("not logged in"))
+        if (low.Contains("401") || low.Contains("sign in again") || low.Contains("not logged in")
+            || low.Contains("failed to authenticate") || low.Contains("auth login"))
             throw new InvalidOperationException($"{Title(agent)}: your sign-in has expired. Sign in again in a terminal: " +
-                (agent == Agent.Codex ? "codex logout && codex login" : "claude, then /login"));
-        var first = string.Join('\n', errors.Split('\n').Where(l => l.Trim().Length > 0).Take(4));
+                (agent == Agent.Codex ? "codex logout && codex login" : "claude auth login"));
+        // claude -p prints its errors to stdout.
+        var first = string.Join('\n', (errors.Trim().Length > 0 ? errors : output).Split('\n').Where(l => l.Trim().Length > 0).Take(4));
         throw new InvalidOperationException($"{Title(agent)} exited with code {p.ExitCode}.\n{first}");
     }
 }
