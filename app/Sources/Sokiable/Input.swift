@@ -66,7 +66,8 @@ enum SelectionReader {
     }
 
     /// Calls back once ⌃⌥⌘⇧ are physically up (at most 1.5 s), with the wait in ms.
-    static func whenModifiersReleased(_ then: @escaping (Int) -> Void) {
+    /// `hint` (if any) appears near the mouse when the keys are still held after 0.3 s.
+    static func whenModifiersReleased(hint: String? = nil, _ then: @escaping (Int) -> Void) {
         var waited = 0
         func check() {
             // combinedSessionState follows the physical keys; hidSystemState lags about a second.
@@ -74,8 +75,10 @@ enum SelectionReader {
                 .intersection([.maskAlternate, .maskControl, .maskCommand, .maskShift])
             if !held.isEmpty && waited < 60 {
                 waited += 1
+                if waited == 12, let hint { KeyHint.show(hint) }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.025, execute: check)
             } else {
+                KeyHint.hide()
                 then(waited * 25)
             }
         }
@@ -151,11 +154,15 @@ enum ImageText {
 
         // A newer press replaces an earlier capture still waiting (e.g. one cancelled with Esc),
         // so two captures never fight over the clipboard.
+        // Pressing O again while ⌃⌥ are still held: the first press is already waiting for them.
+        if waitingForKeys { return }
         generation += 1
         let mine = generation
+        waitingForKeys = true
 
         // The ⌃⌥ of our own hotkey may still be held; a held ⌥ would turn ⌃⇧⌘4 into another shortcut.
-        SelectionReader.whenModifiersReleased { waited in
+        SelectionReader.whenModifiersReleased(hint: "Release ⌃⌥ to select an area") { waited in
+            waitingForKeys = false
             guard mine == generation else { return }
             let src = CGEventSource(stateID: .hidSystemState)
             let flags: CGEventFlags = [.maskCommand, .maskShift, .maskControl]
@@ -187,6 +194,7 @@ enum ImageText {
     }
 
     private static var generation = 0
+    private static var waitingForKeys = false
 
     static func recognize(cgImage: CGImage, completion: @escaping (String) -> Void) {
         let req = VNRecognizeTextRequest { req, _ in
@@ -236,4 +244,40 @@ final class ServiceProvider: NSObject {
             onImage(img)
         }
     }
+}
+
+// MARK: - "Release the keys" hint
+
+/// A small label by the mouse, shown while the hotkey's ⌃⌥ are still held: until they are
+/// released nothing else can happen, and without it a held hotkey looks like a dead one.
+enum KeyHint {
+    private static var panel: NSPanel?
+
+    static func show(_ text: String) {
+        let label = NSTextField(labelWithString: text)
+        label.font = .systemFont(ofSize: 13, weight: .medium)
+        label.textColor = .white
+        label.sizeToFit()
+        let size = NSSize(width: label.frame.width + 24, height: label.frame.height + 12)
+        let p = panel ?? NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.level = .popUpMenu
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.hasShadow = true
+        p.ignoresMouseEvents = true
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        let bg = NSView(frame: NSRect(origin: .zero, size: size))
+        bg.wantsLayer = true
+        bg.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.78).cgColor
+        bg.layer?.cornerRadius = size.height / 2
+        label.frame.origin = NSPoint(x: 12, y: 6)
+        bg.addSubview(label)
+        p.contentView = bg
+        let m = NSEvent.mouseLocation
+        p.setFrame(NSRect(x: m.x + 14, y: m.y - size.height - 14, width: size.width, height: size.height), display: true)
+        p.orderFrontRegardless()
+        panel = p
+    }
+
+    static func hide() { panel?.orderOut(nil) }
 }
