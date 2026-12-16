@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows.Threading;
 using Sokiable.Core;
 using WinForms = System.Windows.Forms;
@@ -203,27 +202,12 @@ internal sealed class AppHost : IDisposable
         if (r == System.Windows.MessageBoxResult.Yes) Process.Start("explorer.exe", Paths.Folder);
     }
 
-    /// A small book-like tile, drawn so the repository needs no binary icon.
+    /// The app icon from the embedded Sokiable.ico, at the tray's size for the current DPI.
     private static Icon MakeIcon()
     {
-        using var bmp = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            using var path = new GraphicsPath();
-            path.AddArc(2, 2, 10, 10, 180, 90);
-            path.AddArc(20, 2, 10, 10, 270, 90);
-            path.AddArc(20, 20, 10, 10, 0, 90);
-            path.AddArc(2, 20, 10, 10, 90, 90);
-            path.CloseFigure();
-            using var fill = new SolidBrush(Color.FromArgb(0, 103, 192));
-            g.FillPath(fill, path);
-            using var font = new Font("Segoe UI", 17, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel);
-            var size = g.MeasureString("S", font);
-            g.DrawString("S", font, Brushes.White, (32 - size.Width) / 2, (32 - size.Height) / 2);
-        }
-        return Icon.FromHandle(bmp.GetHicon());
+        using var stream = typeof(AppHost).Assembly.GetManifestResourceStream("Sokiable.ico")
+            ?? throw new InvalidOperationException("Sokiable.ico is not embedded");
+        return new Icon(stream, WinForms.SystemInformation.SmallIconSize);
     }
 
     public void Dispose()

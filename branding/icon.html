@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Sokiable app icon (variant A, "stressed s"). Rendered to PNG by branding/render.sh.
-     1024×1024 canvas on Apple's macOS icon grid: an 824 px rounded square inset 100 px. -->
+     1024×1024 canvas on Apple's macOS icon grid: an 824 px rounded square inset 100 px.
+     icon.html?win draws the Windows variant: the tile fills the canvas, with no shadow. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -24,9 +25,12 @@
     font-family: Inter, sans-serif; font-weight: 600; font-size: 676px; line-height: 1;
     color: #F7F6F2;
   }
+  /* Windows: the same tile scaled up to fill the canvas (1024 / 824 ≈ 1.2427). */
+  .win .tile { left: 0; top: 0; transform-origin: 0 0; transform: scale(1.2427); box-shadow: none; }
 </style>
 </head>
 <body>
+  <script>if (location.search.includes('win')) document.body.className = 'win';</script>
   <div class="tile"><div class="tick"></div><div class="s">s</div></div>
 </body>
 </html>

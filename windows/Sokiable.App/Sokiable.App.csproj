@@ -11,6 +11,8 @@
     <AssemblyName>Sokiable</AssemblyName>
     <RootNamespace>Sokiable.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Exe icon (Explorer, taskbar). Rendered from branding/icon.html by branding/render.sh. -->
+    <ApplicationIcon>Sokiable.ico</ApplicationIcon>
     <Version>0.1.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -19,6 +21,10 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The same file, embedded for the tray icon. -->
+    <EmbeddedResource Include="Sokiable.ico" LogicalName="Sokiable.ico" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Sokiable.Core/Sokiable.Core.csproj" />
