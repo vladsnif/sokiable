@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/banner.png" alt="Sokiable: offline English dictionary for the Mac menu bar" width="840"></p>
+
 # Sokiable
 
 *Вимова:* **/sɔ.kiˈa.blɛ/** *(сокіа́бле)*

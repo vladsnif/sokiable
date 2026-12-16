@@ -18,6 +18,7 @@ rm -rf "$DEST"
 mkdir -p "$DEST/Contents/MacOS" "$DEST/Contents/Resources"
 cp "$BIN" "$DEST/Contents/MacOS/Sokiable"
 cp Resources/Info.plist "$DEST/Contents/Info.plist"
+cp Resources/AppIcon.icns "$DEST/Contents/Resources/AppIcon.icns"
 # Sign with a real certificate when there is one: macOS then ties Accessibility / Screen Recording
 # to "this identifier + this certificate", so permissions survive rebuilds. An ad-hoc signature
 # is tied to the binary's hash instead, and every rebuild silently invalidates the permissions.

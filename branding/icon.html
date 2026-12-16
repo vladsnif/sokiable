@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Sokiable app icon (variant A, "stressed s"). Rendered to PNG by branding/render.sh.
+     1024×1024 canvas on Apple's macOS icon grid: an 824 px rounded square inset 100 px. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sokiable icon</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=block">
+<style>
+  html, body { margin: 0; width: 1024px; height: 1024px; background: transparent; }
+  .tile {
+    position: absolute; left: 100px; top: 100px; width: 824px; height: 824px;
+    border-radius: 185px; background: #1B2230;
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
+  /* the IPA stress mark ˈ — the brand mark */
+  .tick {
+    position: absolute; left: 220px; top: 161px; width: 65px; height: 220px;
+    border-radius: 33px; background: #2F64E0; transform: rotate(14deg);
+  }
+  .s {
+    position: absolute; left: 264px; top: 31px;
+    font-family: Inter, sans-serif; font-weight: 600; font-size: 676px; line-height: 1;
+    color: #F7F6F2;
+  }
+</style>
+</head>
+<body>
+  <div class="tile"><div class="tick"></div><div class="s">s</div></div>
+</body>
+</html>

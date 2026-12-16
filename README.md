@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/banner.png" alt="Sokiable: offline English dictionary for the Mac menu bar" width="840"></p>
+
 # Sokiable
 
 *Pronounced* **/sɔ.kiˈa.blɛ/** *— “so-kee-AH-bleh”.*
