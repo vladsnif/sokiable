@@ -465,7 +465,7 @@ final class PanelController {
         keepOnScreen()
         panel.makeKey()
         installOutsideClickMonitor()
-        sokiableLog.info("panel: shown=\(self.panel.isVisible, privacy: .public) frame=\(NSStringFromRect(self.panel.frame), privacy: .public)")
+        sokiableLog.notice("panel: shown=\(self.panel.isVisible, privacy: .public) frame=\(NSStringFromRect(self.panel.frame), privacy: .public)")
     }
 
     func close() {

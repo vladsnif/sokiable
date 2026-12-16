@@ -51,10 +51,35 @@ enum SelectionReader {
     /// 1) Accessibility API (no side effects)  2) fallback: synthetic ⌘C, then restore the clipboard.
     static func read(completion: @escaping (String?) -> Void) {
         if let s = viaAccessibility(), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            sokiableLog.notice("selection: accessibility, \(s.count, privacy: .public) chars")
             completion(s)
             return
         }
-        viaCopy(completion: completion)
+        // Chrome, Electron apps, Terminal… don't expose the selection: copy it instead, but only
+        // once the hotkey's own ⌃⌥ are up, or the app receives ⌃⌥⌘C and copies nothing.
+        whenModifiersReleased { waited in
+            viaCopy { text in
+                sokiableLog.notice("selection: ⌘C after \(waited, privacy: .public) ms, \(text?.count ?? -1, privacy: .public) chars")
+                completion(text)
+            }
+        }
+    }
+
+    /// Calls back once ⌃⌥⌘⇧ are physically up (at most ~0.6 s), with the wait in ms.
+    static func whenModifiersReleased(_ then: @escaping (Int) -> Void) {
+        var waited = 0
+        func check() {
+            // combinedSessionState follows the physical keys; hidSystemState lags about a second.
+            let held = CGEventSource.flagsState(.combinedSessionState)
+                .intersection([.maskAlternate, .maskControl, .maskCommand, .maskShift])
+            if !held.isEmpty && waited < 24 {
+                waited += 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.025, execute: check)
+            } else {
+                then(waited * 25)
+            }
+        }
+        check()
     }
 
     private static func viaAccessibility() -> String? {
@@ -77,7 +102,7 @@ enum SelectionReader {
         }
         let before = pb.changeCount
 
-        let src = CGEventSource(stateID: .combinedSessionState)
+        let src = CGEventSource(stateID: .hidSystemState)
         let down = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: true)
         let up = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: false)
         down?.flags = .maskCommand
@@ -88,7 +113,7 @@ enum SelectionReader {
         var tries = 0
         func poll() {
             tries += 1
-            if pb.changeCount != before || tries > 12 {
+            if pb.changeCount != before || tries > 40 {   // up to 1 s: browsers can be slow to copy
                 let text = pb.changeCount != before ? pb.string(forType: .string) : nil
                 if pb.changeCount != before {
                     pb.clearContents()
@@ -143,7 +168,7 @@ enum ImageText {
                 e?.flags = flags
                 e?.post(tap: .cghidEventTap)
             }
-            sokiableLog.info("region: posted ⌃⇧⌘4 after waiting \(waited * 25, privacy: .public) ms for modifiers")
+            sokiableLog.notice("region: posted ⌃⇧⌘4 after waiting \(waited * 25, privacy: .public) ms for modifiers")
             poll(deadline: Date().addingTimeInterval(60))
         }
 
@@ -151,13 +176,13 @@ enum ImageText {
         func poll(deadline: Date) {
             if pb.changeCount != before {
                 let img = NSImage(pasteboard: pb)
-                sokiableLog.info("region: clipboard changed, image=\(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none", privacy: .public)")
+                sokiableLog.notice("region: clipboard changed, image=\(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none", privacy: .public)")
                 if img != nil { restoreClipboard() }   // something else was copied → leave it alone
                 completion(img)
             } else if Date() < deadline {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { poll(deadline: deadline) }
             } else {
-                sokiableLog.info("region: no screenshot within 60 s (cancelled?)")
+                sokiableLog.notice("region: no screenshot within 60 s (cancelled?)")
                 completion(nil)
             }
         }
@@ -169,7 +194,7 @@ enum ImageText {
         let req = VNRecognizeTextRequest { req, _ in
             let lines = (req.results as? [VNRecognizedTextObservation] ?? []).compactMap { $0.topCandidates(1).first?.string }
             let text = lines.joined(separator: " ")
-            sokiableLog.info("ocr: \(lines.count, privacy: .public) lines, \(text.count, privacy: .public) chars")
+            sokiableLog.notice("ocr: \(lines.count, privacy: .public) lines, \(text.count, privacy: .public) chars")
             DispatchQueue.main.async { completion(text) }
         }
         req.recognitionLevel = .accurate

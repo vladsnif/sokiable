@@ -129,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Entry points
 
     private func lookupSelection() {
-        sokiableLog.info("hotkey: selection")
+        sokiableLog.notice("hotkey: selection")
         let app = NSWorkspace.shared.frontmostApplication?.localizedName
         if !SelectionReader.ensureAccessibility(prompt: false) {
             askForAccessibility()
@@ -145,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func lookupScreenRegion() {
-        sokiableLog.info("hotkey: region")
+        sokiableLog.notice("hotkey: region")
         let app = NSWorkspace.shared.frontmostApplication?.localizedName
         ImageText.captureRegion { [weak self] image in
             guard let image else { return }
@@ -178,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .foreign(_, let l): kind = "foreign:\(l)"
             case .empty: kind = "empty"
             }
-            sokiableLog.info("lookup: \(trimmed.count, privacy: .public) chars → \(kind, privacy: .public)")
+            sokiableLog.notice("lookup: \(trimmed.count, privacy: .public) chars → \(kind, privacy: .public)")
             self?.panel.present(result, note: note, sourceApp: sourceApp)
             self?.refreshCount()
         }

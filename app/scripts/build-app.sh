@@ -13,6 +13,9 @@ cd "$APP_DIR"
 swift build -c release
 BIN="$(swift build -c release --show-bin-path)/Sokiable"
 
+# Remember whether it was running, so a rebuild doesn't leave the user without the app.
+WAS_RUNNING=0
+pgrep -x Sokiable >/dev/null && WAS_RUNNING=1
 pkill -x Sokiable 2>/dev/null || true
 rm -rf "$DEST"
 mkdir -p "$DEST/Contents/MacOS" "$DEST/Contents/Resources"
@@ -44,6 +47,6 @@ fi
 /System/Library/CoreServices/pbs -update || true
 echo "Installed $DEST"
 
-if [[ "${1:-}" == "--run" ]]; then
+if [[ "${1:-}" == "--run" || $WAS_RUNNING == 1 ]]; then
   open "$DEST"
 fi
