@@ -8,7 +8,7 @@ The dictionary is built locally from Wiktionary, so lookups need no network and 
 Translate into any of **25 languages**: Ukrainian, German, Spanish, French, Italian, Portuguese,
 Polish, Dutch, Swedish, Czech, Turkish, Russian, Chinese, Japanese, Korean, Arabic, Hindi, Greek,
 Romanian, Hebrew, Danish, Finnish, Hungarian, Indonesian and Vietnamese. Pick one in the menu
-(**Мова перекладу**). By default Sokiable uses the first of these in your macOS language list.
+(**Translate Into**). By default Sokiable uses the first of these in your macOS language list.
 
 [Українською](README.uk.md)
 
@@ -60,7 +60,7 @@ Accessibility. Without it the hotkey cannot read the selected text.
 If you have an Apple Development certificate, the build script signs with it, and the permission
 survives rebuilds. With an ad-hoc signature, macOS asks again after every rebuild.
 
-To start Sokiable at login, turn on **«Запускати при вході в систему»** (Launch at login) in its menu.
+To start Sokiable at login, turn on **Launch at Login** in its menu.
 
 ## Usage
 
@@ -68,8 +68,8 @@ To start Sokiable at login, turn on **«Запускати при вході в 
 |---|---|
 | ⌃⌥T | look up the selected text |
 | ⌃⌥O | select a screen region → OCR → look up |
-| Right-click → Services → "Sokiable: перекласти" | same as ⌃⌥T. You can bind your own shortcut in Keyboard → Shortcuts → Services |
-| Right-click an image → Services → "Sokiable: розпізнати текст…" | OCR an image |
+| Right-click → Services → "Sokiable: Translate" | same as ⌃⌥T. You can bind your own shortcut in Keyboard → Shortcuts → Services |
+| Right-click an image → Services → "Sokiable: Translate Text in Image" | OCR an image |
 | In the panel: ⌘R / ⌘D / ⌘E / Esc | speak / save word / explain / close |
 | Click a word in the breakdown | speak it slowly |
 
@@ -100,8 +100,6 @@ app/Sources/Sokiable/
   Speech.swift             AVSpeechSynthesizer voice selection
   Language.swift           target language setting
 ```
-
-The UI is in Ukrainian for now.
 
 ## License
 

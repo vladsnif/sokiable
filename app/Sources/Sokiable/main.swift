@@ -56,7 +56,7 @@ if CommandLine.arguments.count >= 4, CommandLine.arguments[1] == "--snapshot" {
     let model = LookupModel()
     model.show(store.analyze(CommandLine.arguments[3]))
     model.translating = false
-    if model.machineTranslation == nil { model.machineTranslation = "(тут буде переклад Apple Translation)" }
+    if model.machineTranslation == nil { model.machineTranslation = "(Apple Translation result goes here)" }
     MainActor.assumeIsolated {
         let view = LookupView(model: model).environment(\.isSnapshot, true)
             .background(Color(nsColor: .windowBackgroundColor))
@@ -84,7 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         do { store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path) }
-        catch { alert("Не знайшов словник", "Поклади dict.sqlite у \(supportDir.path) (це робить scripts/build-app.sh).\n\n\(error.localizedDescription)") }
+        catch { alert("Dictionary not found", "Put dict.sqlite into \(supportDir.path) (scripts/build-app.sh does this).\n\n\(error.localizedDescription)") }
         words = try? UserWords(path: supportDir.appendingPathComponent("user.sqlite").path)
         panel = PanelController(words: words)
 
@@ -142,9 +142,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func lookupRecognized(_ text: String, sourceApp: String?) {
         if text.trimmingCharacters(in: .whitespaces).isEmpty {
-            panel.present(.empty(""), note: "На зображенні не знайшов тексту.", sourceApp: sourceApp)
+            panel.present(.empty(""), note: "No text found in the image.", sourceApp: sourceApp)
         } else {
-            lookup(text, sourceApp: sourceApp, note: "Розпізнано з зображення")
+            lookup(text, sourceApp: sourceApp, note: "Recognized from an image")
         }
     }
 
@@ -171,29 +171,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = NSImage(systemSymbolName: "character.book.closed", accessibilityDescription: "Sokiable")
         let menu = NSMenu()
-        menu.addItem(item("Перекласти виділене  ⌃⌥T", #selector(menuLookup)))
-        menu.addItem(item("Розпізнати область екрана  ⌃⌥O", #selector(menuRegion)))
+        menu.addItem(item("Translate Selection  ⌃⌥T", #selector(menuLookup)))
+        menu.addItem(item("Translate Screen Region  ⌃⌥O", #selector(menuRegion)))
         menu.addItem(.separator())
         countItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         countItem.isEnabled = false
         menu.addItem(countItem)
-        menu.addItem(item("Експортувати мій словник у CSV…", #selector(exportCSV)))
+        menu.addItem(item("Export My Words as CSV…", #selector(exportCSV)))
         menu.addItem(.separator())
-        let langs = NSMenuItem(title: "Мова перекладу", action: nil, keyEquivalent: "")
+        let langs = NSMenuItem(title: "Translate Into", action: nil, keyEquivalent: "")
         langMenu = NSMenu()
         langMenu.delegate = self
         langs.submenu = langMenu
         menu.addItem(langs)
-        let agents = NSMenuItem(title: "«Поясни» через", action: nil, keyEquivalent: "")
+        let agents = NSMenuItem(title: "Explain With", action: nil, keyEquivalent: "")
         agentMenu = NSMenu()
         agentMenu.delegate = self
         agents.submenu = agentMenu
         menu.addItem(agents)
-        menu.addItem(item("Відкрити папку Sokiable", #selector(openFolder)))
-        loginItem = item("Запускати при вході в систему", #selector(toggleLoginItem))
+        menu.addItem(item("Open Sokiable Folder", #selector(openFolder)))
+        loginItem = item("Launch at Login", #selector(toggleLoginItem))
         menu.addItem(loginItem)
         menu.addItem(.separator())
-        menu.addItem(item("Вийти", #selector(NSApplication.terminate(_:)), key: "q"))
+        menu.addItem(item("Quit Sokiable", #selector(NSApplication.terminate(_:)), key: "q"))
         statusItem.menu = menu
         refreshCount()
     }
@@ -205,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refreshCount() {
-        countItem?.title = "У моєму словнику: \(words?.count ?? 0)"
+        countItem?.title = "My words: \(words?.count ?? 0)"
         loginItem?.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
 
@@ -218,8 +218,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 try SMAppService.mainApp.register()
             }
         } catch {
-            alert("Не вдалося змінити автозапуск",
-                  "\(error.localizedDescription)\n\nМожна додати Sokiable вручну: System Settings → General → Login Items.")
+            alert("Couldn’t change Launch at Login",
+                  "\(error.localizedDescription)\n\nYou can add Sokiable manually: System Settings → General → Login Items.")
         }
         if SMAppService.mainApp.status == .requiresApproval {
             SMAppService.openSystemSettingsLoginItems()
@@ -248,7 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         p.nameFieldStringValue = "sokiable-words.csv"
         NSApp.activate(ignoringOtherApps: true)
         guard p.runModal() == .OK, let url = p.url else { return }
-        do { try words?.exportCSV(to: url) } catch { alert("Не вдалося зберегти", error.localizedDescription) }
+        do { try words?.exportCSV(to: url) } catch { alert("Couldn’t save the file", error.localizedDescription) }
     }
 
     /// Privacy & Security → Accessibility (not the general Accessibility settings).
@@ -258,10 +258,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = SelectionReader.ensureAccessibility(prompt: true)   // makes macOS list Sokiable in that pane
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
-        a.messageText = "Потрібен доступ Accessibility"
-        a.informativeText = "Privacy & Security → Device Control and Data Access (у старіших macOS: Accessibility) → увімкни Sokiable. Без цього я не бачу виділений текст в інших програмах.\n\nЯкщо Sokiable там уже увімкнений, але не працює (так буває після перезбирання), вимкни його й увімкни знову."
-        a.addButton(withTitle: "Відкрити налаштування")
-        a.addButton(withTitle: "Пізніше")
+        a.messageText = "Sokiable needs Accessibility access"
+        a.informativeText = "Turn on Sokiable in System Settings → Privacy & Security → Accessibility. Without it Sokiable can’t read the text you select in other apps.\n\nIf Sokiable is already on there but doesn’t work (this can happen after a rebuild), turn it off and on again."
+        a.addButton(withTitle: "Open System Settings")
+        a.addButton(withTitle: "Later")
         if a.runModal() == .alertFirstButtonReturn {
             NSWorkspace.shared.open(Self.accessibilityPane)
         }
@@ -283,7 +283,7 @@ extension AppDelegate: NSMenuDelegate {
             menu.removeAllItems()
             let langs = TargetLanguage.available.sorted { TargetLanguage.name($0) < TargetLanguage.name($1) }
             for code in langs {
-                let i = NSMenuItem(title: TargetLanguage.name(code).capitalized(with: Locale(identifier: "uk")),
+                let i = NSMenuItem(title: TargetLanguage.name(code).capitalized(with: Locale(identifier: "en")),
                                    action: #selector(pickLanguage(_:)), keyEquivalent: "")
                 i.target = self
                 i.representedObject = code
@@ -296,7 +296,7 @@ extension AppDelegate: NSMenuDelegate {
         menu.removeAllItems()
         for a in Agent.allCases {
             let installed = a.isInstalled
-            let i = NSMenuItem(title: installed ? a.title : "\(a.title) — не встановлено",
+            let i = NSMenuItem(title: installed ? a.title : "\(a.title) — not installed",
                                action: installed ? #selector(pickAgent(_:)) : nil, keyEquivalent: "")
             i.target = self
             i.representedObject = a.rawValue
@@ -325,7 +325,7 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--login-item" 
 // Agent check from the terminal:  Sokiable --explain codex "ran into"
 if CommandLine.arguments.count >= 4, CommandLine.arguments[1] == "--explain", let a = Agent(rawValue: CommandLine.arguments[2]) {
     let started = Date()
-    switch Explainer.run(a, "Слово/фраза: «\(CommandLine.arguments[3])»") {
+    switch Explainer.run(a, "Word/phrase: “\(CommandLine.arguments[3])”") {
     case .success(let t): print(t)
     case .failure(let e): print("ERROR: \(e.localizedDescription)")
     }

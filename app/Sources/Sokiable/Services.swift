@@ -46,7 +46,7 @@ final class UserWords {
     }
 }
 
-// MARK: - "Поясни": local agent CLIs (Claude Code, Codex, Copilot) — no API keys
+// MARK: - "Explain": local agent CLIs (Claude Code, Codex, Copilot) — no API keys
 
 enum Agent: String, CaseIterable {
     case claude, codex, copilot
@@ -142,7 +142,7 @@ enum Explainer {
 
     static func run(_ agent: Agent, _ request: String) -> Result<String, Error> {
         guard let exe = agent.executable() else {
-            return .failure(err("Не знайшов `\(agent.rawValue)`. Встанови \(agent.title) або вибери інший агент у меню Sokiable."))
+            return .failure(err("Can’t find `\(agent.rawValue)`. Install \(agent.title) or pick another agent in the Sokiable menu."))
         }
         let outFile = FileManager.default.temporaryDirectory.appendingPathComponent("sokiable-\(UUID().uuidString).txt")
         defer { try? FileManager.default.removeItem(at: outFile) }
@@ -182,19 +182,19 @@ enum Explainer {
         if p.terminationStatus == 0, !text.isEmpty { return .success(text) }
         let e = (String(data: errData, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if agent == .codex, e.contains("ENOENT"), e.contains("codex-darwin") {
-            return .failure(err("Codex встановлений не повністю: бракує його бінарника. Перевстанови: npm i -g @openai/codex"))
+            return .failure(err("Codex is not fully installed: its binary is missing. Reinstall it: npm i -g @openai/codex"))
         }
         if e.contains("401") || e.localizedCaseInsensitiveContains("sign in again") || e.localizedCaseInsensitiveContains("not logged in") {
             let fix: String
             switch agent {
-            case .claude: fix = "claude, потім /login"
+            case .claude: fix = "claude, then /login"
             case .codex: fix = "codex logout && codex login"
-            case .copilot: fix = "copilot, потім /login"
+            case .copilot: fix = "copilot, then /login"
             }
-            return .failure(err("\(agent.title): сесія входу закінчилась. Увійди заново в терміналі: \(fix)"))
+            return .failure(err("\(agent.title): your sign-in has expired. Sign in again in a terminal: \(fix)"))
         }
         let firstLines = e.split(separator: "\n").prefix(4).joined(separator: "\n")
-        return .failure(err("\(agent.title) завершився з кодом \(p.terminationStatus).\n\(firstLines.prefix(400))"))
+        return .failure(err("\(agent.title) exited with code \(p.terminationStatus).\n\(firstLines.prefix(400))"))
     }
 
     private static func err(_ s: String) -> NSError {

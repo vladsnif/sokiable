@@ -44,7 +44,7 @@ enum TargetLanguage {
         return base == "zh" ? "cmn" : base
     }
 
-    /// Name of a language in the interface language ("de" → "німецька").
+    /// Name of a language in the interface language ("de" → "German").
     static func name(_ code: String) -> String {
         Lang.name(appleCode(code))
     }

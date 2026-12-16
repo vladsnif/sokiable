@@ -6,7 +6,7 @@ import Translation
 
 final class LookupModel: ObservableObject {
     @Published var result: LookupResult?
-    @Published var note: String?                 // "Розпізнано з зображення", errors…
+    @Published var note: String?                 // "Recognized from an image", errors…
     @Published var machineTranslation: String?
     @Published var translating = false
     @Published var translationConfig: TranslationSession.Configuration?
@@ -97,11 +97,11 @@ final class LookupModel: ObservableObject {
         switch result {
         case .word(let c):
             request = c.surface == c.headword
-                ? "Слово/фраза: «\(c.headword)»"
-                : "Слово/фраза: «\(c.headword)» (у тексті: «\(c.surface)»)"
-        case .sentence(let s, _): request = "Речення: «\(s)»"
-        case .foreign(let s, let lang): request = "Текст мовою «\(Lang.name(lang))»: «\(s)»"
-        case .empty(let s): request = "Текст: «\(s)»"
+                ? "Word/phrase: “\(c.headword)”"
+                : "Word/phrase: “\(c.headword)” (in the text: “\(c.surface)”)"
+        case .sentence(let s, _): request = "Sentence: “\(s)”"
+        case .foreign(let s, let lang): request = "Text in \(Lang.name(lang)): “\(s)”"
+        case .empty(let s): request = "Text: “\(s)”"
         case nil: return
         }
         explaining = true
@@ -153,7 +153,7 @@ struct LookupView: View {
                     case .sentence(let text, let items): SentenceView(text: text, items: items, model: model)
                     case .foreign(let text, let lang): ForeignView(text: text, lang: lang, model: model)
                     case .empty(let s):
-                        Text(s.isEmpty ? "Нічого не виділено." : "Не знайшов англійських слів у «\(s.prefix(80))».")
+                        Text(s.isEmpty ? "Nothing is selected." : "No English words found in “\(s.prefix(80))”.")
                             .foregroundStyle(.secondary)
                     case nil: ProgressView()
                     }
@@ -165,20 +165,20 @@ struct LookupView: View {
             Divider()
             HStack {
                 if isSnapshot {
-                    Label("Поясни · \(Agent.current.shortTitle)", systemImage: "sparkles").padding(.horizontal, 8).padding(.vertical, 3)
+                    Label("Explain · \(Agent.current.shortTitle)", systemImage: "sparkles").padding(.horizontal, 8).padding(.vertical, 3)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
                 } else {
                     Button {
                         model.explain()
                     } label: {
-                        Label(model.explaining ? "\(model.explainingAgent.shortTitle) думає…" : "Поясни · \(Agent.current.shortTitle)",
+                        Label(model.explaining ? "\(model.explainingAgent.shortTitle) is thinking…" : "Explain · \(Agent.current.shortTitle)",
                               systemImage: "sparkles")
                     }
                     .keyboardShortcut("e", modifiers: .command)
                     .disabled(model.explaining)
                 }
                 Spacer()
-                Text("⌘R озвучити · ⌘E пояснити · ⌘D зберегти").font(.caption2).foregroundStyle(.tertiary)
+                Text("⌘R speak · ⌘E explain · ⌘D save").font(.caption2).foregroundStyle(.tertiary)
                     .lineLimit(1)
             }
         }
@@ -191,7 +191,7 @@ struct LookupView: View {
                 await MainActor.run { model.machineTranslation = r.targetText; model.translating = false }
             } catch {
                 await MainActor.run {
-                    model.machineTranslation = "⚠️ Переклад недоступний: \(error.localizedDescription)"
+                    model.machineTranslation = "⚠️ Translation unavailable: \(error.localizedDescription)"
                     model.translating = false
                 }
             }
@@ -230,15 +230,15 @@ struct SaveButton: View {
                 .foregroundStyle(isSaved ? Color.green : Color.accentColor)
         }
         .buttonStyle(.borderless)
-        .help(isSaved ? "Прибрати зі словника" : "Додати в словник")
+        .help(isSaved ? "Remove from my words" : "Add to my words")
         if shortcut { b.keyboardShortcut("d", modifiers: .command) } else { b }
     }
 }
 
 enum Lang {
-    /// "pt" → "португальська"
+    /// "pt" → "Portuguese"
     static func name(_ code: String) -> String {
-        Locale(identifier: "uk").localizedString(forLanguageCode: code) ?? code
+        Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code
     }
 }
 
@@ -257,7 +257,7 @@ struct ForeignView: View {
                 SpeakButton(text: text, language: lang)
             }
             MachineTranslationView(model: model)
-            Text("Розбір на слова й словник — поки лише для англійської.")
+            Text("Word breakdown and dictionary are available for English text only.")
                 .font(.caption2).foregroundStyle(.tertiary)
         }
     }
@@ -276,7 +276,7 @@ struct SpeakButton: View {
             Button { Speaker.shared.speak(text, language: language, slow: slow) } label: { Image(systemName: "speaker.wave.2") }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .help("Озвучити")
+                .help("Speak")
         }
     }
 }
@@ -298,7 +298,7 @@ struct WordHeader: View {
                     .font(.title3)
             }
             if card.surface != card.headword {
-                Text("у тексті: \(card.surface)").font(.caption).foregroundStyle(.secondary)
+                Text("in the text: \(card.surface)").font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -379,7 +379,7 @@ struct SentenceView: View {
                             HStack(spacing: 4) {
                                 Text(lx.surface).fontWeight(lx.isPhrase ? .semibold : .regular)
                                     .onTapGesture { Speaker.shared.speak(lx.surface, slow: true) }
-                                    .help("Клік — озвучити")
+                                    .help("Click to speak")
                                 if let b = lx.base, b != lx.surface { Text("→ \(b)").foregroundStyle(.secondary) }
                                 if let p = lx.pos { Text(p).font(.caption2).foregroundStyle(.tertiary) }
                             }
@@ -388,7 +388,7 @@ struct SentenceView: View {
                             } else if let g = lx.gloss {
                                 Text(g).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                             } else if lx.base == nil {
-                                Text("немає в словнику").font(.caption).foregroundStyle(.tertiary)
+                                Text("not in the dictionary").font(.caption).foregroundStyle(.tertiary)
                             }
                         }
                         Spacer(minLength: 4)
@@ -406,7 +406,7 @@ struct ExplanationView: View {
     @ObservedObject var model: LookupModel
     var body: some View {
         if model.explaining {
-            HStack { ProgressView().controlSize(.small); Text("Claude пояснює…").foregroundStyle(.secondary) }
+            HStack { ProgressView().controlSize(.small); Text("\(model.explainingAgent.shortTitle) is explaining…").foregroundStyle(.secondary) }
         } else if let e = model.explanation {
             let attr = (try? AttributedString(markdown: e, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(e)
             Text(attr)
