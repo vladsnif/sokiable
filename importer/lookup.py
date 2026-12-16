@@ -34,8 +34,8 @@ def lemmas(db, w):
 
 def uk_for(db, word_lc, limit=4):
     rows = db.execute(
-        "SELECT e.pos, t.uk FROM translations t JOIN entries e ON e.id=t.entry_id "
-        "WHERE e.word_lc=? GROUP BY e.pos, t.uk ORDER BY MIN(t.id) LIMIT ?", (word_lc, limit)).fetchall()
+        "SELECT e.pos, t.word FROM translations t JOIN entries e ON e.id=t.entry_id "
+        "WHERE e.word_lc=? AND t.lang='uk' GROUP BY e.pos, t.word ORDER BY MIN(t.id) LIMIT ?", (word_lc, limit)).fetchall()
     return rows
 
 

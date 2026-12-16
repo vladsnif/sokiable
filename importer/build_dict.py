@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
-"""Build dict.sqlite (EN -> UK) from the kaikki.org English Wiktionary dump.
+"""Build dict.sqlite (English -> many languages) from the kaikki.org English Wiktionary dump.
 
-Usage: python3 -I importer/build_dict.py data/raw/en.jsonl.gz data/dict.sqlite
+Usage: python3 -I importer/build_dict.py data/raw/en.jsonl.gz data/dict.sqlite [--langs uk,de,fr|all]
 
 Tables
   entries(id, word, word_lc, pos, ipa, is_phrase)
   senses(id, entry_id, idx, gloss, tags, example, form_of)
-  translations(id, entry_id, sense_id, sense_hint, uk, uk_plain, tags)
+  translations(id, entry_id, sense_id, sense_hint, lang, word, tags)  -- lang: Wiktionary code (uk, de, cmn…)
   forms(form_lc, entry_id, tags)  -- inflected form -> entry ("went" -> go)
 """
+import argparse
 import gzip
 import json
+import os
 import re
 import sqlite3
-import sys
 import time
-import unicodedata
 
 SKIP_POS = {"name", "character", "symbol", "punct", "romanization", "prefix", "suffix",
             "infix", "interfix", "circumfix", "affix"}
 SKIP_SENSE_TAGS = {"obsolete", "archaic", "rare"}  # keep dictionary lean for a learner
 SPELLING_OF = re.compile(r"\bspelling of ([A-Za-z][A-Za-z' -]*?)\.?$")
+# Translation languages kept by default: the most covered in English Wiktionary that
+# Apple Translation also supports. `--langs all` keeps every language (much bigger file).
+DEFAULT_LANGS = ("uk,de,es,fr,it,pt,pl,nl,sv,cs,tr,ru,cmn,ja,ko,ar,hi,el,ro,he,da,fi,hu,id,vi")
 MAX_SENSES = 12
 MAX_GLOSS = 400
 MAX_EXAMPLE = 300
@@ -29,24 +32,16 @@ SCHEMA = """
 PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
 CREATE TABLE entries(id INTEGER PRIMARY KEY, word TEXT, word_lc TEXT, pos TEXT, ipa TEXT, is_phrase INTEGER);
 CREATE TABLE senses(id INTEGER PRIMARY KEY, entry_id INTEGER, idx INTEGER, gloss TEXT, tags TEXT, example TEXT, form_of TEXT);
-CREATE TABLE translations(id INTEGER PRIMARY KEY, entry_id INTEGER, sense_id INTEGER, sense_hint TEXT, uk TEXT, uk_plain TEXT, tags TEXT);
+CREATE TABLE translations(id INTEGER PRIMARY KEY, entry_id INTEGER, sense_id INTEGER, sense_hint TEXT, lang TEXT, word TEXT, tags TEXT);
 CREATE TABLE forms(form_lc TEXT, entry_id INTEGER, tags TEXT);
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 """
 INDEXES = """
 CREATE INDEX ix_entries_word ON entries(word_lc);
 CREATE INDEX ix_senses_entry ON senses(entry_id);
-CREATE INDEX ix_tr_entry ON translations(entry_id);
-CREATE INDEX ix_tr_uk ON translations(uk_plain);
+CREATE INDEX ix_tr_entry ON translations(entry_id, lang);
 CREATE INDEX ix_forms ON forms(form_lc);
 """
-
-
-def strip_stress(s: str) -> str:
-    """Remove combining accents (stress marks) but keep й/ї (precomposed after NFC)."""
-    d = unicodedata.normalize("NFD", s)
-    d = "".join(c for c in d if c not in ("́", "̀"))
-    return unicodedata.normalize("NFC", d).lower()
 
 
 def best_example(examples: list):
@@ -58,8 +53,15 @@ def best_example(examples: list):
     return ok[0]["text"] if ok else None
 
 
-def is_uk(t: dict) -> bool:
-    return (t.get("lang_code") or t.get("code")) == "uk" and t.get("word")
+LANGS: set = set()  # filled in main(); empty = every language
+
+
+def tr_lang(t: dict):
+    """The translation's language code if it is one we keep, else None."""
+    code = t.get("lang_code") or t.get("code")
+    if not code or not t.get("word"):
+        return None
+    return code if not LANGS or code in LANGS else None
 
 
 def first_ipa(e: dict):
@@ -72,8 +74,12 @@ def first_ipa(e: dict):
     return None
 
 
-def main(src: str, dst: str) -> None:
-    db = sqlite3.connect(dst)
+def main(src: str, dst: str, langs: str) -> None:
+    LANGS.update(() if langs == "all" else langs.split(","))
+    tmp = dst + ".part"  # build next to the target, swap in only when complete
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    db = sqlite3.connect(tmp)
     db.executescript(SCHEMA)
     cur = db.cursor()
     n_in = n_entries = n_tr = 0
@@ -90,9 +96,9 @@ def main(src: str, dst: str) -> None:
             word = e["word"]
             senses_in = e.get("senses", [])
 
-            # Collect UK translations (top-level + per-sense) first: decides what we keep.
-            uk_top = [t for t in e.get("translations", []) if is_uk(t)]
-            uk_any = bool(uk_top) or any(is_uk(t) for s in senses_in for t in s.get("translations", []))
+            # Collect translations (top-level + per-sense) first: decides what we keep.
+            top = [t for t in e.get("translations", []) if tr_lang(t)]
+            any_tr = bool(top) or any(tr_lang(t) for s in senses_in for t in s.get("translations", []))
 
             kept = []
             for s in senses_in:
@@ -100,10 +106,10 @@ def main(src: str, dst: str) -> None:
                 gl = s.get("glosses") or s.get("raw_glosses")
                 if not gl:
                     continue
-                if tags & SKIP_SENSE_TAGS and not any(is_uk(t) for t in s.get("translations", [])):
+                if tags & SKIP_SENSE_TAGS and not any(tr_lang(t) for t in s.get("translations", [])):
                     continue
                 kept.append(s)
-            if not kept and not uk_any:
+            if not kept and not any_tr:
                 continue
 
             cur.execute("INSERT INTO entries(word, word_lc, pos, ipa, is_phrase) VALUES(?,?,?,?,?)",
@@ -124,19 +130,17 @@ def main(src: str, dst: str) -> None:
                              ex[:MAX_EXAMPLE] if ex else None, fo_word))
                 sid = cur.lastrowid
                 for t in s.get("translations", []):
-                    if is_uk(t):
-                        cur.execute("INSERT INTO translations(entry_id, sense_id, sense_hint, uk, uk_plain, tags) VALUES(?,?,?,?,?,?)",
-                                    (eid, sid, t.get("sense"), t["word"], strip_stress(t["word"]),
-                                     ",".join(t.get("tags", [])) or None))
+                    if lang := tr_lang(t):
+                        cur.execute("INSERT INTO translations(entry_id, sense_id, sense_hint, lang, word, tags) VALUES(?,?,?,?,?,?)",
+                                    (eid, sid, t.get("sense"), lang, t["word"], ",".join(t.get("tags", [])) or None))
                         n_tr += 1
                 if fo_word:  # "went" (form of go) -> map form to lemma entry later via forms table
                     cur.execute("INSERT INTO forms(form_lc, entry_id, tags) VALUES(?,?,?)",
                                 (word.lower(), eid, "form_of:" + fo_word))
 
-            for t in uk_top:
-                cur.execute("INSERT INTO translations(entry_id, sense_id, sense_hint, uk, uk_plain, tags) VALUES(?,?,?,?,?,?)",
-                            (eid, None, t.get("sense"), t["word"], strip_stress(t["word"]),
-                             ",".join(t.get("tags", [])) or None))
+            for t in top:
+                cur.execute("INSERT INTO translations(entry_id, sense_id, sense_hint, lang, word, tags) VALUES(?,?,?,?,?,?)",
+                            (eid, None, t.get("sense"), tr_lang(t), t["word"], ",".join(t.get("tags", [])) or None))
                 n_tr += 1
 
             for fm in e.get("forms", []):
@@ -148,17 +152,26 @@ def main(src: str, dst: str) -> None:
                             (form.lower(), eid, ",".join(ftags) or None))
 
             if n_in % 100000 == 0:
-                print(f"{n_in:>9} read  {n_entries:>8} kept  {n_tr:>7} uk  {time.time()-t0:5.0f}s", flush=True)
+                print(f"{n_in:>9} read  {n_entries:>8} kept  {n_tr:>8} translations  {time.time()-t0:5.0f}s", flush=True)
 
     print("indexing...", flush=True)
     db.executescript(INDEXES)
     db.execute("INSERT INTO meta VALUES('source','kaikki.org English Wiktionary (CC BY-SA 4.0)')")
     db.execute("INSERT INTO meta VALUES('built',?)", (time.strftime("%Y-%m-%d"),))
+    db.execute("INSERT INTO meta VALUES('schema','2')")
+    langs = [r[0] for r in db.execute("SELECT DISTINCT lang FROM translations ORDER BY lang")]
+    db.execute("INSERT INTO meta VALUES('langs',?)", (",".join(langs),))
     db.commit()
     db.execute("VACUUM")
     db.close()
-    print(f"done: {n_in} read, {n_entries} entries, {n_tr} uk translations, {time.time()-t0:.0f}s")
+    os.replace(tmp, dst)
+    print(f"done: {n_in} read, {n_entries} entries, {n_tr} translations, {time.time()-t0:.0f}s")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("src")
+    ap.add_argument("dst")
+    ap.add_argument("--langs", default=DEFAULT_LANGS, help="comma-separated Wiktionary codes, or 'all'")
+    a = ap.parse_args()
+    main(a.src, a.dst, a.langs)

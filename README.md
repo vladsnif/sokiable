@@ -5,7 +5,10 @@
 new words to your own vocabulary list. Text in a screenshot or image works too (**⌃⌥O**).
 
 The dictionary is built locally from Wiktionary, so lookups need no network and no API key.
-Translation target today: **Ukrainian**.
+Translate into any of **25 languages**: Ukrainian, German, Spanish, French, Italian, Portuguese,
+Polish, Dutch, Swedish, Czech, Turkish, Russian, Chinese, Japanese, Korean, Arabic, Hindi, Greek,
+Romanian, Hebrew, Danish, Finnish, Hungarian, Indonesian and Vietnamese. Pick one in the menu
+(**Мова перекладу**). By default Sokiable uses the first of these in your macOS language list.
 
 [Українською](README.uk.md)
 
@@ -19,7 +22,7 @@ Translation target today: **Ukrainian**.
 - **Sentence → translation plus breakdown:** every word reduced to its base form
   (`caused → cause`), phrasal verbs and idioms detected (`turned out → turn out`).
 - **Text in other languages** (German, Portuguese, …) is detected and translated with
-  Apple's on-device Translation framework.
+  Apple's on-device Translation framework. Text already in your chosen language goes into English.
 - **OCR:** select any screen region with ⌃⌥O, or right-click an image → Services. Uses Apple Vision.
   No Screen Recording permission is needed: Sokiable uses the system ⌃⇧⌘4 capture.
 - **Text-to-speech** with the best voice installed for the language.
@@ -34,14 +37,21 @@ Translation target today: **Ukrainian**.
 - macOS 15 or later
 - Xcode 16+ or the Swift 6 toolchain
 - Python 3 and ~1.3 GB of free disk space while building the dictionary
-  (~340 MB once built)
+  (~450 MB once built)
 
 ## Build
 
 ```bash
 git clone https://github.com/vladsnif/sokiable.git && cd sokiable
-scripts/fetch-dict.sh            # downloads Wiktionary data (~530 MB) and builds data/dict.sqlite (~40 s)
+scripts/fetch-dict.sh            # downloads Wiktionary data (~530 MB) and builds data/dict.sqlite (~50 s)
 app/scripts/build-app.sh --run   # builds ~/Applications/Sokiable.app and launches it
+```
+
+To keep other translation languages, rebuild the dictionary with your own list
+(Wiktionary codes; `all` keeps every language and makes the file much bigger):
+
+```bash
+python3 -I importer/build_dict.py data/raw/en.jsonl.gz data/dict.sqlite --langs uk,de,ka,be
 ```
 
 On first launch, give Sokiable **Accessibility** access: System Settings → Privacy & Security →
@@ -70,6 +80,7 @@ Spoken Content → System voice → Manage Voices.
 
 ```bash
 ~/Applications/Sokiable.app/Contents/MacOS/Sokiable --lookup "She gave up smoking."
+~/Applications/Sokiable.app/Contents/MacOS/Sokiable --lang ja --lookup "appropriate"   # any language, one run
 ~/Applications/Sokiable.app/Contents/MacOS/Sokiable --ocr screenshot.png
 ~/Applications/Sokiable.app/Contents/MacOS/Sokiable --snapshot out.png "colourful"
 ~/Applications/Sokiable.app/Contents/MacOS/Sokiable --explain claude "ran into"   # claude | codex | copilot
@@ -87,6 +98,7 @@ app/Sources/Sokiable/
   Panel.swift              floating SwiftUI panel, Apple Translation
   Services.swift           personal vocabulary (SQLite), Explain via local agent CLIs
   Speech.swift             AVSpeechSynthesizer voice selection
+  Language.swift           target language setting
 ```
 
 The UI is in Ukrainian for now.

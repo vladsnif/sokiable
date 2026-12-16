@@ -50,11 +50,11 @@ final class LookupModel: ObservableObject {
         }
     }
 
-    /// Into Ukrainian; Ukrainian text goes into English instead.
+    /// Into the chosen language; text already in that language goes into English instead.
     private func requestTranslation(_ text: String, from lang: String = "en") {
         textToTranslate = text
         translating = true
-        let target = lang == "uk" ? "en" : "uk"
+        let target = Self.translationTarget(from: lang)
         var config = TranslationSession.Configuration(source: Locale.Language(identifier: lang),
                                                       target: Locale.Language(identifier: target))
         if let old = translationConfig, old.source == config.source, old.target == config.target {
@@ -62,6 +62,12 @@ final class LookupModel: ObservableObject {
             config.invalidate()   // same languages, new text → run the task again
         }
         translationConfig = config
+    }
+
+    static func translationTarget(from lang: String) -> String {
+        let target = TargetLanguage.appleCode(TargetLanguage.current)
+        let same = Locale.Language(identifier: lang).languageCode == Locale.Language(identifier: target).languageCode
+        return same ? "en" : target
     }
 
     func toggleSave(word: String, surface: String?, translation: String?) {
@@ -243,7 +249,7 @@ struct ForeignView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(Lang.name(lang)) → \(lang == "uk" ? "англійська" : "українська")")
+            Text("\(Lang.name(lang)) → \(Lang.name(LookupModel.translationTarget(from: lang)))")
                 .font(.caption.bold()).foregroundStyle(.secondary)
             HStack(alignment: .top, spacing: 6) {
                 Text(text).font(.callout).foregroundStyle(.secondary).lineLimit(6).textSelection(.enabled)
@@ -314,17 +320,17 @@ struct WordCardView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text("\(i + 1).").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                             VStack(alignment: .leading, spacing: 2) {
-                                if !s.uk.isEmpty {
-                                    Text(s.uk.joined(separator: ", ")).font(.body.weight(.semibold))
+                                if !s.tr.isEmpty {
+                                    Text(s.tr.joined(separator: ", ")).font(.body.weight(.semibold))
                                 }
-                                Text(s.gloss).font(.callout).foregroundStyle(s.uk.isEmpty ? .primary : .secondary)
+                                Text(s.gloss).font(.callout).foregroundStyle(s.tr.isEmpty ? .primary : .secondary)
                                 if let ex = s.example { Text(ex).font(.caption).italic().foregroundStyle(.secondary) }
                             }
                         }
                         .padding(.bottom, 2)
                     }
-                    if !block.otherUK.isEmpty {
-                        Text(block.otherUK.joined(separator: ", ")).font(.body.weight(.semibold))
+                    if !block.otherTr.isEmpty {
+                        Text(block.otherTr.joined(separator: ", ")).font(.body.weight(.semibold))
                     }
                 }
             }
@@ -377,8 +383,8 @@ struct SentenceView: View {
                                 if let b = lx.base, b != lx.surface { Text("→ \(b)").foregroundStyle(.secondary) }
                                 if let p = lx.pos { Text(p).font(.caption2).foregroundStyle(.tertiary) }
                             }
-                            if !lx.uk.isEmpty {
-                                Text(lx.uk.joined(separator: ", ")).font(.callout.weight(.medium))
+                            if !lx.tr.isEmpty {
+                                Text(lx.tr.joined(separator: ", ")).font(.callout.weight(.medium))
                             } else if let g = lx.gloss {
                                 Text(g).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                             } else if lx.base == nil {
@@ -387,7 +393,7 @@ struct SentenceView: View {
                         }
                         Spacer(minLength: 4)
                         if let b = lx.base {
-                            SaveButton(word: b, surface: lx.surface, translation: lx.uk.first, model: model)
+                            SaveButton(word: b, surface: lx.surface, translation: lx.tr.first, model: model)
                         }
                     }
                 }
@@ -442,6 +448,11 @@ final class PanelController {
         let host = NSHostingController(rootView: LookupView(model: model))
         host.sizingOptions = [.preferredContentSize]
         panel.contentViewController = host
+        // SwiftUI resizes the panel after it is shown (translation arrives, long OCR text…).
+        // Keep the panel on screen whenever that happens.
+        NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: panel, queue: .main) { [weak self] _ in
+            self?.keepOnScreen()
+        }
     }
 
     func present(_ result: LookupResult, note: String? = nil, sourceApp: String?) {
@@ -451,6 +462,7 @@ final class PanelController {
         panel.layoutIfNeeded()
         if !wasVisible { positionNearMouse() }
         panel.orderFrontRegardless()
+        keepOnScreen()
         panel.makeKey()
         installOutsideClickMonitor()
         sokiableLog.info("panel: shown=\(self.panel.isVisible, privacy: .public) frame=\(NSStringFromRect(self.panel.frame), privacy: .public)")
@@ -471,6 +483,17 @@ final class PanelController {
         origin.x = min(max(origin.x, vf.minX + 8), vf.maxX - size.width - 8)
         origin.y = min(max(origin.y, vf.minY + 8), vf.maxY - size.height - 8)
         panel.setFrameOrigin(origin)
+    }
+
+    private func keepOnScreen() {
+        guard panel.isVisible else { return }
+        let f = panel.frame
+        let screen = NSScreen.screens.first { $0.frame.intersects(f) } ?? NSScreen.main!
+        let vf = screen.visibleFrame
+        var o = f.origin
+        o.x = min(max(o.x, vf.minX + 8), vf.maxX - f.width - 8)
+        o.y = min(max(o.y, vf.minY + 8), vf.maxY - f.height - 8)
+        if o != f.origin { panel.setFrameOrigin(o) }
     }
 
     private func installOutsideClickMonitor() {

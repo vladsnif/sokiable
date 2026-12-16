@@ -7,7 +7,7 @@ struct SenseInfo: Identifiable, Hashable {
     let id = UUID()
     let gloss: String
     let example: String?
-    let uk: [String]
+    let tr: [String]       // translations into the chosen language
 }
 
 struct PosBlock: Identifiable, Hashable {
@@ -15,7 +15,7 @@ struct PosBlock: Identifiable, Hashable {
     let pos: String
     let ipa: String?
     let senses: [SenseInfo]
-    let otherUK: [String]   // translations not tied to a specific sense
+    let otherTr: [String]   // translations not tied to a specific sense
 }
 
 struct WordCard: Hashable {
@@ -25,7 +25,7 @@ struct WordCard: Hashable {
 
     var ipa: String? { blocks.compactMap(\.ipa).first }
     var mainTranslation: String {
-        let all = blocks.flatMap { $0.senses.flatMap(\.uk) + $0.otherUK }
+        let all = blocks.flatMap { $0.senses.flatMap(\.tr) + $0.otherTr }
         return Array(NSOrderedSet(array: all).array as! [String]).prefix(3).joined(separator: ", ")
     }
 }
@@ -36,7 +36,7 @@ struct Lexeme: Identifiable, Hashable {
     let base: String?
     let isPhrase: Bool
     let pos: String?
-    let uk: [String]
+    let tr: [String]
     let gloss: String?
 }
 
@@ -49,7 +49,7 @@ enum LookupResult {
 
 // MARK: - Store
 
-/// Offline EN→UK lookup over dict.sqlite (built by importer/build_dict.py).
+/// Offline English → `TargetLanguage.current` lookup over dict.sqlite (built by importer/build_dict.py).
 /// Same rules as importer/lookup.py, with NLTagger lemmas as an extra candidate.
 final class DictionaryStore {
     static let maxPhrase = 4
@@ -60,6 +60,8 @@ final class DictionaryStore {
 
     init(path: String) throws {
         db = try SQLiteDB(path: path, readOnly: true)
+        TargetLanguage.available = (db.scalar("SELECT value FROM meta WHERE key='langs'") ?? "")
+            .split(separator: ",").map(String.init)
     }
 
     func lookup(_ text: String, completion: @escaping (LookupResult) -> Void) {
@@ -167,13 +169,13 @@ final class DictionaryStore {
 
     private func pickBase(_ t: Token) -> String? {
         let w = t.surface
-        if hasUK(w) { return w }
+        if hasTranslation(w) { return w }
         let lemmas = candidateLemmas(t)
-        if let l = lemmas.first(where: hasUK) { return l }
+        if let l = lemmas.first(where: hasTranslation) { return l }
         if isRealWord(w) { return w }
         if let l = lemmas.first(where: hasEntry) { return l }
         let r = resolve(w)
-        if r != w, hasUK(r) || isRealWord(r) { return r }
+        if r != w, hasTranslation(r) || isRealWord(r) { return r }
         return hasEntry(w) ? w : nil
     }
 
@@ -200,15 +202,15 @@ final class DictionaryStore {
         db.scalar("SELECT 1 FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NULL LIMIT 1", [w]) != nil
     }
 
-    private func hasUK(_ w: String) -> Bool {
-        db.scalar("SELECT 1 FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? LIMIT 1", [w]) != nil
+    private func hasTranslation(_ w: String) -> Bool {
+        db.scalar("SELECT 1 FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? LIMIT 1", [w, TargetLanguage.current]) != nil
     }
 
     private func lexeme(surface: String, base: String?, isPhrase: Bool) -> Lexeme {
-        guard let base else { return Lexeme(surface: surface, base: nil, isPhrase: isPhrase, pos: nil, uk: [], gloss: nil) }
-        let uk = db.rows("SELECT t.uk FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? GROUP BY t.uk ORDER BY MIN(t.id) LIMIT 4", [base]).compactMap { $0[0] }
+        guard let base else { return Lexeme(surface: surface, base: nil, isPhrase: isPhrase, pos: nil, tr: [], gloss: nil) }
+        let tr = db.rows("SELECT t.word FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? GROUP BY t.word ORDER BY MIN(t.id) LIMIT 4", [base, TargetLanguage.current]).compactMap { $0[0] }
         let g = db.rows("SELECT e.pos, s.gloss FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NULL ORDER BY (SELECT COUNT(*) FROM translations t WHERE t.entry_id=e.id) DESC, e.id, s.idx LIMIT 1", [base]).first
-        return Lexeme(surface: surface, base: base, isPhrase: isPhrase, pos: g?[0], uk: uk, gloss: g?[1])
+        return Lexeme(surface: surface, base: base, isPhrase: isPhrase, pos: g?[0], tr: tr, gloss: g?[1])
     }
 
     func wordCard(surface: String, headword: String) -> WordCard {
@@ -218,15 +220,15 @@ final class DictionaryStore {
             guard let id = e[0].flatMap(Int.init) else { continue }
             var bySense: [String: [String]] = [:]
             var loose: [String] = []
-            for t in db.rows("SELECT sense_id, uk FROM translations WHERE entry_id=? ORDER BY id", [id]) {
-                guard let uk = t[1] else { continue }
-                if let sid = t[0] { bySense[sid, default: []].append(uk) } else if !loose.contains(uk) { loose.append(uk) }
+            for t in db.rows("SELECT sense_id, word FROM translations WHERE entry_id=? AND lang=? ORDER BY id", [id, TargetLanguage.current]) {
+                guard let w = t[1] else { continue }
+                if let sid = t[0] { bySense[sid, default: []].append(w) } else if !loose.contains(w) { loose.append(w) }
             }
             let senses = db.rows("SELECT id, gloss, example FROM senses WHERE entry_id=? AND form_of IS NULL ORDER BY idx LIMIT 6", [id]).map {
-                SenseInfo(gloss: $0[1] ?? "", example: $0[2], uk: bySense[$0[0] ?? ""] ?? [])
+                SenseInfo(gloss: $0[1] ?? "", example: $0[2], tr: bySense[$0[0] ?? ""] ?? [])
             }
             if senses.isEmpty && loose.isEmpty { continue }
-            blocks.append(PosBlock(pos: e[1] ?? "", ipa: e[2], senses: senses, otherUK: loose))
+            blocks.append(PosBlock(pos: e[1] ?? "", ipa: e[2], senses: senses, otherTr: loose))
         }
         return WordCard(surface: surface, headword: headword, blocks: blocks)
     }

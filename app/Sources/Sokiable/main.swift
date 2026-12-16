@@ -3,6 +3,12 @@ import Carbon.HIToolbox
 import SwiftUI
 import ServiceManagement
 
+// Any CLI check can pick the language for one run:  Sokiable --lang de --lookup "…"
+if let i = CommandLine.arguments.firstIndex(of: "--lang"), i + 1 < CommandLine.arguments.count {
+    TargetLanguage.override = CommandLine.arguments[i + 1]
+    CommandLine.arguments.removeSubrange(i...i + 1)
+}
+
 let supportDir: URL = {
     let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     let u = base.appendingPathComponent("Sokiable")
@@ -17,10 +23,10 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--lookup" {
         switch store.analyze(text) {
         case .word(let c):
             print("WORD \(c.surface) → \(c.headword) \(c.ipa ?? "")  [\(c.mainTranslation)]")
-            for b in c.blocks.prefix(3) { print("  \(b.pos): " + b.senses.prefix(2).map { "\($0.uk.joined(separator: ", ")) | \($0.gloss.prefix(50))" }.joined(separator: " ; ")) }
+            for b in c.blocks.prefix(3) { print("  \(b.pos): " + b.senses.prefix(2).map { "\($0.tr.joined(separator: ", ")) | \($0.gloss.prefix(50))" }.joined(separator: " ; ")) }
         case .sentence(_, let items):
             print("SENTENCE")
-            for l in items { print("  \(l.isPhrase ? "★" : " ") \(l.surface) → \(l.base ?? "—") [\(l.pos ?? "?")] \(l.uk.joined(separator: ", "))") }
+            for l in items { print("  \(l.isPhrase ? "★" : " ") \(l.surface) → \(l.base ?? "—") [\(l.pos ?? "?")] \(l.tr.joined(separator: ", "))") }
         case .foreign(_, let lang): print("FOREIGN \(lang)")
         case .empty(let s): print("EMPTY \(s)")
         }
@@ -74,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var countItem: NSMenuItem!
     private var agentMenu: NSMenu!
     private var loginItem: NSMenuItem!
+    private var langMenu: NSMenu!
 
     func applicationDidFinishLaunching(_ note: Notification) {
         do { store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path) }
@@ -172,6 +179,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(countItem)
         menu.addItem(item("Експортувати мій словник у CSV…", #selector(exportCSV)))
         menu.addItem(.separator())
+        let langs = NSMenuItem(title: "Мова перекладу", action: nil, keyEquivalent: "")
+        langMenu = NSMenu()
+        langMenu.delegate = self
+        langs.submenu = langMenu
+        menu.addItem(langs)
         let agents = NSMenuItem(title: "«Поясни» через", action: nil, keyEquivalent: "")
         agentMenu = NSMenu()
         agentMenu.delegate = self
@@ -223,6 +235,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Agent.current = a
     }
 
+    @objc private func pickLanguage(_ sender: NSMenuItem) {
+        guard let code = sender.representedObject as? String else { return }
+        TargetLanguage.current = code
+        panel.close()   // the open card still shows the previous language
+    }
+
     @objc private func openFolder() { NSWorkspace.shared.open(supportDir) }
 
     @objc private func exportCSV() {
@@ -261,6 +279,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     /// Rebuilt on every open, so a newly installed CLI shows up without restarting Sokiable.
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === langMenu {
+            menu.removeAllItems()
+            let langs = TargetLanguage.available.sorted { TargetLanguage.name($0) < TargetLanguage.name($1) }
+            for code in langs {
+                let i = NSMenuItem(title: TargetLanguage.name(code).capitalized(with: Locale(identifier: "uk")),
+                                   action: #selector(pickLanguage(_:)), keyEquivalent: "")
+                i.target = self
+                i.representedObject = code
+                i.state = code == TargetLanguage.current ? .on : .off
+                menu.addItem(i)
+            }
+            return
+        }
         guard menu === agentMenu else { return }
         menu.removeAllItems()
         for a in Agent.allCases {
