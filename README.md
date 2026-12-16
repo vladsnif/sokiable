@@ -93,6 +93,33 @@ Spoken Content → System voice → Manage Voices.
 ~/Applications/Sokiable.app/Contents/MacOS/Sokiable --login-item status           # on | off | status
 ```
 
+## Windows (preview)
+
+A Windows port lives in [`windows/`](windows): the same dictionary, lookup rules, saved words and flashcards, as a tray app in C#/.NET 10 (WPF).
+It is new and not yet tested on real hardware: reports are welcome.
+
+| Mac | Windows |
+|---|---|
+| ⌃⌥T translate selection | Ctrl+Alt+T |
+| ⌃⌥O translate screen region | Ctrl+Alt+O (opens the Win+Shift+S snipping overlay) |
+| ⌃⌥R review words | Ctrl+Alt+R, or click the tray icon |
+| ⌘R / ⌘E / ⌘D in the panel | Ctrl+R / Ctrl+E / Ctrl+D |
+
+Text recognition and speech use Windows' built-in engines (Windows 10 2004 or newer).
+Not there yet: whole-sentence machine translation (Explain gives one) and Copilot as an explain agent.
+
+**Get it.** Download `Sokiable-windows-x64` from the latest run of the [Windows workflow](../../actions/workflows/windows.yml), or build it:
+
+```powershell
+dotnet publish windows/Sokiable.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out
+```
+
+**Dictionary.** Sokiable reads `%LOCALAPPDATA%\Sokiable\dict.sqlite`. Copy the file you built on a Mac there, or build it on Windows (needs Python 3):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\fetch-dict.ps1
+```
+
 ## How it works
 
 ```

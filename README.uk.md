@@ -43,6 +43,14 @@ app/scripts/build-app.sh --run
 ~/Applications/Sokiable.app/Contents/MacOS/Sokiable --explain copilot "ran into"   # claude | codex | copilot
 ```
 
+## Windows (попередня версія)
+
+Порт для Windows лежить у [`windows/`](windows): той самий словник, розбір, збережені слова й картки, у вигляді застосунку в треї (C#/.NET 10, WPF). Ще не перевірений на справжньому залізі.
+
+Гарячі клавіші: Ctrl+Alt+T (виділення), Ctrl+Alt+O (ділянка екрана через Win+Shift+S), Ctrl+Alt+R (картки). У панелі: Ctrl+R / Ctrl+E / Ctrl+D.
+
+Зібраний `Sokiable.exe` є в артефактах [Windows workflow](../../actions/workflows/windows.yml). Словник треба покласти в `%LOCALAPPDATA%\Sokiable\dict.sqlite` (або зібрати: `scripts\fetch-dict.ps1`, потрібен Python 3).
+
 ## Файли
 
 - `app/Sources/Sokiable/Dictionary.swift`: пошук і розбір (NLTagger + SQLite)

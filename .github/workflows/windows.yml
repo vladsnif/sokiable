@@ -1,0 +1,33 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test core logic
+        run: dotnet test windows/Sokiable.Core.Tests --nologo
+
+      - name: Build Sokiable.exe
+        run: >
+          dotnet publish windows/Sokiable.App -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -o out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sokiable-windows-x64
+          path: out/Sokiable.exe
