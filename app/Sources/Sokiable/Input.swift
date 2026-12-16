@@ -1,0 +1,216 @@
+import AppKit
+import ApplicationServices
+import Carbon.HIToolbox
+import Vision
+import os
+
+/// `log stream --predicate 'subsystem == "local.sokiable.app"'` — steps only, never the selected text.
+let sokiableLog = Logger(subsystem: "local.sokiable.app", category: "flow")
+
+// MARK: - Global hotkeys (Carbon; no extra permissions needed)
+
+final class HotKeys {
+    private var refs: [EventHotKeyRef] = []
+    private var handlers: [UInt32: () -> Void] = [:]
+    private static var shared: HotKeys?
+
+    init() {
+        HotKeys.shared = self
+        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+            var hk = EventHotKeyID()
+            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                              nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
+            DispatchQueue.main.async { HotKeys.shared?.handlers[hk.id]?() }
+            return noErr
+        }, 1, &spec, nil, nil)
+    }
+
+    /// keyCode: kVK_ANSI_*; modifiers: Carbon masks (controlKey | optionKey …)
+    func register(keyCode: Int, modifiers: Int, _ handler: @escaping () -> Void) {
+        let id = UInt32(handlers.count + 1)
+        handlers[id] = handler
+        var ref: EventHotKeyRef?
+        let hkID = EventHotKeyID(signature: OSType(0x534F4B49 /* 'SOKI' */), id: id)
+        if RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hkID, GetApplicationEventTarget(), 0, &ref) == noErr, let ref {
+            refs.append(ref)
+        } else {
+            NSLog("Sokiable: hotkey %d is taken by another app", keyCode)
+        }
+    }
+}
+
+// MARK: - Reading the selection in any app
+
+enum SelectionReader {
+    static func ensureAccessibility(prompt: Bool) -> Bool {
+        let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: prompt] as CFDictionary
+        return AXIsProcessTrustedWithOptions(opts)
+    }
+
+    /// 1) Accessibility API (no side effects)  2) fallback: synthetic ⌘C, then restore the clipboard.
+    static func read(completion: @escaping (String?) -> Void) {
+        if let s = viaAccessibility(), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            completion(s)
+            return
+        }
+        viaCopy(completion: completion)
+    }
+
+    private static func viaAccessibility() -> String? {
+        let system = AXUIElementCreateSystemWide()
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+              let el = focused else { return nil }
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(el as! AXUIElement, kAXSelectedTextAttribute as CFString, &value) == .success
+        else { return nil }
+        return value as? String
+    }
+
+    private static func viaCopy(completion: @escaping (String?) -> Void) {
+        let pb = NSPasteboard.general
+        let saved: [NSPasteboardItem] = (pb.pasteboardItems ?? []).map { item in
+            let copy = NSPasteboardItem()
+            for t in item.types { if let d = item.data(forType: t) { copy.setData(d, forType: t) } }
+            return copy
+        }
+        let before = pb.changeCount
+
+        let src = CGEventSource(stateID: .combinedSessionState)
+        let down = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: true)
+        let up = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: false)
+        down?.flags = .maskCommand
+        up?.flags = .maskCommand
+        down?.post(tap: .cghidEventTap)
+        up?.post(tap: .cghidEventTap)
+
+        var tries = 0
+        func poll() {
+            tries += 1
+            if pb.changeCount != before || tries > 12 {
+                let text = pb.changeCount != before ? pb.string(forType: .string) : nil
+                if pb.changeCount != before {
+                    pb.clearContents()
+                    if !saved.isEmpty { pb.writeObjects(saved) }
+                }
+                completion(text)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.025, execute: poll)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03, execute: poll)
+    }
+}
+
+// MARK: - Images: screen region capture + on-device OCR
+
+enum ImageText {
+    /// Region selection without Screen Recording permission: we press the system shortcut
+    /// ⌃⇧⌘4 ("copy picture of selected area to the clipboard"), so the *system* takes the
+    /// screenshot. Sokiable only needs Accessibility (to post the keystroke), which it already has.
+    /// The image is read from the clipboard, and the clipboard is put back as it was.
+    static func captureRegion(completion: @escaping (NSImage?) -> Void) {
+        let pb = NSPasteboard.general
+        let saved: [NSPasteboardItem] = (pb.pasteboardItems ?? []).map { item in
+            let copy = NSPasteboardItem()
+            for t in item.types { if let d = item.data(forType: t) { copy.setData(d, forType: t) } }
+            return copy
+        }
+        let before = pb.changeCount
+
+        func restoreClipboard() {
+            pb.clearContents()
+            if !saved.isEmpty { pb.writeObjects(saved) }
+        }
+
+        // The ⌃⌥ of our own hotkey may still be held; a held ⌥ would turn ⌃⇧⌘4 into another shortcut.
+        var waited = 0
+        func pressWhenModifiersReleased() {
+            // combinedSessionState follows the physical keys; hidSystemState kept reporting
+            // ⌃⌥ as held for the whole second after release.
+            let held = CGEventSource.flagsState(.combinedSessionState)
+                .intersection([.maskAlternate, .maskControl, .maskCommand, .maskShift])
+            if !held.isEmpty && waited < 16 {   // at most 400 ms
+                waited += 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.025, execute: pressWhenModifiersReleased)
+                return
+            }
+            let src = CGEventSource(stateID: .hidSystemState)
+            let flags: CGEventFlags = [.maskCommand, .maskShift, .maskControl]
+            for down in [true, false] {
+                let e = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_ANSI_4), keyDown: down)
+                e?.flags = flags
+                e?.post(tap: .cghidEventTap)
+            }
+            sokiableLog.info("region: posted ⌃⇧⌘4 after waiting \(waited * 25, privacy: .public) ms for modifiers")
+            poll(deadline: Date().addingTimeInterval(60))
+        }
+
+        // Wait for the screenshot to land on the clipboard (Esc in the system UI → nothing arrives).
+        func poll(deadline: Date) {
+            if pb.changeCount != before {
+                let img = NSImage(pasteboard: pb)
+                sokiableLog.info("region: clipboard changed, image=\(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none", privacy: .public)")
+                if img != nil { restoreClipboard() }   // something else was copied → leave it alone
+                completion(img)
+            } else if Date() < deadline {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { poll(deadline: deadline) }
+            } else {
+                sokiableLog.info("region: no screenshot within 60 s (cancelled?)")
+                completion(nil)
+            }
+        }
+
+        pressWhenModifiersReleased()
+    }
+
+    static func recognize(cgImage: CGImage, completion: @escaping (String) -> Void) {
+        let req = VNRecognizeTextRequest { req, _ in
+            let lines = (req.results as? [VNRecognizedTextObservation] ?? []).compactMap { $0.topCandidates(1).first?.string }
+            let text = lines.joined(separator: " ")
+            sokiableLog.info("ocr: \(lines.count, privacy: .public) lines, \(text.count, privacy: .public) chars")
+            DispatchQueue.main.async { completion(text) }
+        }
+        req.recognitionLevel = .accurate
+        req.automaticallyDetectsLanguage = true   // German, Portuguese… not only English
+        req.usesLanguageCorrection = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            do { try VNImageRequestHandler(cgImage: cgImage).perform([req]) }
+            catch {
+                sokiableLog.error("ocr failed: \(error.localizedDescription, privacy: .public)")
+                DispatchQueue.main.async { completion("") }
+            }
+        }
+    }
+
+    static func recognize(url: URL, completion: @escaping (String) -> Void) {
+        guard let img = NSImage(contentsOf: url) else { return completion("") }
+        recognize(image: img, completion: completion)
+    }
+
+    static func recognize(image: NSImage, completion: @escaping (String) -> Void) {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return completion("") }
+        recognize(cgImage: cg, completion: completion)
+    }
+}
+
+// MARK: - Services menu (right click → Services → "Sokiable: …")
+
+final class ServiceProvider: NSObject {
+    var onText: (String) -> Void = { _ in }
+    var onImage: (NSImage) -> Void = { _ in }
+
+    @objc func lookupText(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        guard let s = pboard.string(forType: .string) else { return }
+        onText(s)
+    }
+
+    @objc func lookupImage(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        if let urls = pboard.readObjects(forClasses: [NSURL.self]) as? [URL], let u = urls.first, let img = NSImage(contentsOf: u) {
+            onImage(img)
+        } else if let img = NSImage(pasteboard: pboard) {
+            onImage(img)
+        }
+    }
+}

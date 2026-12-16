@@ -1,0 +1,53 @@
+# Sokiable
+
+[English](README.md)
+
+Перекладач EN→UK у menu bar: виділяєш англійський текст у будь-якій програмі й бачиш переклад, розбір на лексеми та кнопку «у словник». Словник офлайновий (Wiktionary). Локальний агент підключається лише на кнопку «Поясни»: Claude Code, Codex або GitHub Copilot, вибір у меню Sokiable → «Поясни» через.
+
+## Збірка
+
+```bash
+scripts/fetch-dict.sh            # один раз: качає Wiktionary (~530 МБ) і будує словник (~40 с)
+app/scripts/build-app.sh --run
+```
+
+Скрипт збирає `~/Applications/Sokiable.app`, копіює `dict.sqlite` у `~/Library/Application Support/Sokiable/` і реєструє пункти Services.
+
+Щоб Sokiable стартував сам після перезавантаження Mac, увімкни в його меню «Запускати при вході в систему».
+
+Під час першого запуску дай Sokiable доступ у System Settings → Privacy & Security → Device Control and Data Access (у старіших macOS: Accessibility). Без нього хоткей не бачить виділений текст.
+
+## Як користуватися
+
+| Дія | Що відбувається |
+|---|---|
+| ⌃⌥T | перекласти виділене (через Accessibility, запасний шлях ⌘C з відновленням буфера) |
+| ⌃⌥O | виділити область екрана (системний ⌃⇧⌘4, тому дозвіл на запис екрана не потрібен) → OCR (Vision) → той самий розбір |
+| ПКМ → Services → «Sokiable: перекласти» | те саме з контекстного меню; шорткат можна призначити в Keyboard → Shortcuts → Services |
+| ПКМ на картинці / файлі → Services → «Sokiable: розпізнати текст…» | OCR зображення |
+| у панелі ⌘R / ⌘D / ⌘E / Esc | озвучити / зберегти слово / пояснити через вибраного агента / закрити |
+| клік по слову в розборі | озвучити це слово повільно |
+
+- 1 слово або ідіома → картка: значення, переклади до кожного значення, IPA, приклади.
+- Речення → переклад Apple Translation + лексеми з лемами (`caused → cause`, ★ `turned out → turn out`).
+- Збережені слова лежать у `user.sqlite` разом із реченням, звідки їх взято, і програмою-джерелом. Експорт у CSV є в меню.
+
+## Перевірка без UI
+
+```bash
+~/Applications/Sokiable.app/Contents/MacOS/Sokiable --lookup "She gave up smoking."
+~/Applications/Sokiable.app/Contents/MacOS/Sokiable --snapshot out.png "colourful"
+~/Applications/Sokiable.app/Contents/MacOS/Sokiable --explain copilot "ran into"   # claude | codex | copilot
+```
+
+## Файли
+
+- `app/Sources/Sokiable/Dictionary.swift`: пошук і розбір (NLTagger + SQLite)
+- `app/Sources/Sokiable/Input.swift`: хоткеї, читання виділення, Services, OCR
+- `app/Sources/Sokiable/Panel.swift`: плаваюча панель (SwiftUI) і переклад
+- `app/Sources/Sokiable/Services.swift`: особистий словник і агенти (`claude -p`, `codex exec`, `copilot -p`), усі без інструментів
+- `app/Sources/Sokiable/Speech.swift`: озвучення найкращим встановленим англійським голосом
+
+Найкращі голоси (Premium/Enhanced) можна докачати в System Settings → Accessibility → Spoken Content → System voice → Manage Voices.
+
+Код: MIT ([LICENSE](LICENSE)). Дані словника: Wiktionary через kaikki.org, ліцензія CC BY-SA 4.0 ([DATA_LICENSE.md](DATA_LICENSE.md)). У репозиторії їх немає, вони завантажуються під час збірки.

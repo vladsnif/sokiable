@@ -1,0 +1,14 @@
+# Swift build output
+.build/
+*.xcodeproj/
+.swiftpm/
+DerivedData/
+
+# Dictionary data: rebuilt locally (scripts/fetch-dict.sh), never committed
+data/
+*.sqlite
+*.jsonl
+*.jsonl.gz
+
+__pycache__/
+.DS_Store
