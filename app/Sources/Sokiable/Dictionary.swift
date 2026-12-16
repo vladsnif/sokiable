@@ -71,6 +71,14 @@ final class DictionaryStore {
         }
     }
 
+    /// The dictionary card for a saved word, for the back of a review card.
+    func card(for headword: String, completion: @escaping (WordCard) -> Void) {
+        queue.async {
+            let c = self.wordCard(surface: headword, headword: headword)
+            DispatchQueue.main.async { completion(c) }
+        }
+    }
+
     // MARK: Analysis
 
     private struct Token { let surface: String; let nlLemma: String? }

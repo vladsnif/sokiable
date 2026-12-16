@@ -18,6 +18,15 @@ final class UserWords {
           created_at TEXT DEFAULT (datetime('now')),
           UNIQUE(word, context)
         );
+        -- Spaced-repetition state, one row per word (a word saved from 3 sentences is 1 card).
+        CREATE TABLE IF NOT EXISTS reviews(
+          word TEXT PRIMARY KEY,
+          due REAL NOT NULL,           -- unix time
+          interval REAL NOT NULL,      -- days
+          ease REAL NOT NULL,
+          reps INTEGER NOT NULL,
+          lapses INTEGER NOT NULL
+        );
         """)
     }
 
@@ -32,6 +41,39 @@ final class UserWords {
 
     func remove(_ word: String) {
         db.run("DELETE FROM words WHERE word=?", [word.lowercased()])
+        db.run("DELETE FROM reviews WHERE word=?", [word.lowercased()])
+    }
+
+    // MARK: Review
+
+    /// Words due now. Words never reviewed are due right away, oldest first.
+    func dueCards(limit: Int = 100, now: Date = Date()) -> [ReviewCard] {
+        db.rows("""
+            SELECT w.word, MAX(w.surface), MAX(w.translation),
+                   (SELECT context FROM words c WHERE c.word = w.word AND c.context IS NOT NULL ORDER BY c.created_at DESC LIMIT 1),
+                   r.interval, r.ease, r.reps, r.lapses
+            FROM words w LEFT JOIN reviews r ON r.word = w.word
+            WHERE r.due IS NULL OR r.due <= ?
+            GROUP BY w.word
+            ORDER BY r.due IS NOT NULL, COALESCE(r.due, MIN(w.created_at))
+            LIMIT ?
+            """, [now.timeIntervalSince1970, limit]).map { r in
+            ReviewCard(word: r[0] ?? "", surface: r[1], translation: r[2], context: r[3],
+                       state: SRS.State(interval: Double(r[4] ?? "") ?? 0, ease: Double(r[5] ?? "") ?? 2.5,
+                                        reps: Int(r[6] ?? "") ?? 0, lapses: Int(r[7] ?? "") ?? 0))
+        }
+    }
+
+    var dueCount: Int {
+        Int(db.scalar("""
+            SELECT COUNT(DISTINCT w.word) FROM words w LEFT JOIN reviews r ON r.word = w.word
+            WHERE r.due IS NULL OR r.due <= ?
+            """, [Date().timeIntervalSince1970]) ?? "0") ?? 0
+    }
+
+    func record(_ word: String, _ state: SRS.State, due: Date) {
+        db.run("INSERT OR REPLACE INTO reviews(word, due, interval, ease, reps, lapses) VALUES(?,?,?,?,?,?)",
+               [word, due.timeIntervalSince1970, state.interval, state.ease, state.reps, state.lapses])
     }
 
     var count: Int { Int(db.scalar("SELECT COUNT(DISTINCT word) FROM words") ?? "0") ?? 0 }

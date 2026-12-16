@@ -81,6 +81,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var agentMenu: NSMenu!
     private var loginItem: NSMenuItem!
     private var langMenu: NSMenu!
+    private var reviewItem: NSMenuItem!
+    private var review: ReviewWindowController?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         do { store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path) }
@@ -93,11 +95,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotKeys = HotKeys()
         hotKeys.register(keyCode: kVK_ANSI_T, modifiers: controlKey | optionKey) { [weak self] in self?.lookupSelection() }
         hotKeys.register(keyCode: kVK_ANSI_O, modifiers: controlKey | optionKey) { [weak self] in self?.lookupScreenRegion() }
+        hotKeys.register(keyCode: kVK_ANSI_R, modifiers: controlKey | optionKey) { [weak self] in self?.openReview() }
 
         services.onText = { [weak self] s in self?.lookup(s, sourceApp: NSWorkspace.shared.frontmostApplication?.localizedName) }
         services.onImage = { [weak self] img in self?.lookupImage(img, sourceApp: NSWorkspace.shared.frontmostApplication?.localizedName) }
         NSApp.servicesProvider = services
         NSUpdateDynamicServices()
+
+        // Review window on throwaway sample words:  open Sokiable.app --args --review-demo
+        if CommandLine.arguments.contains("--review-demo") {
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("sokiable-review-demo.sqlite")
+            try? FileManager.default.removeItem(at: tmp)
+            if let demo = try? UserWords(path: tmp.path) {
+                demo.save(word: "give up", surface: "gave up", translation: nil, context: "She gave up smoking last year.", app: "demo")
+                demo.save(word: "appropriate", surface: "appropriate", translation: nil, context: "Is this an appropriate time to call?", app: "demo")
+                demo.save(word: "postpone", surface: "postponed", translation: nil, context: "The meeting had been postponed.", app: "demo")
+                review = ReviewWindowController(words: demo, store: store)
+                review?.show()
+            }
+            return
+        }
 
         // Visual check without Accessibility:  open Sokiable.app --args --demo "some text"
         if let i = CommandLine.arguments.firstIndex(of: "--demo"), i + 1 < CommandLine.arguments.count {
@@ -174,6 +191,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(item("Translate Selection  ⌃⌥T", #selector(menuLookup)))
         menu.addItem(item("Translate Screen Region  ⌃⌥O", #selector(menuRegion)))
         menu.addItem(.separator())
+        reviewItem = item("Review Words  ⌃⌥R", #selector(openReview))
+        menu.addItem(reviewItem)
         countItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         countItem.isEnabled = false
         menu.addItem(countItem)
@@ -194,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(loginItem)
         menu.addItem(.separator())
         menu.addItem(item("Quit Sokiable", #selector(NSApplication.terminate(_:)), key: "q"))
+        menu.delegate = self
         statusItem.menu = menu
         refreshCount()
     }
@@ -206,6 +226,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func refreshCount() {
         countItem?.title = "My words: \(words?.count ?? 0)"
+        let due = words?.dueCount ?? 0
+        reviewItem?.title = due > 0 ? "Review Words (\(due) due)  ⌃⌥R" : "Review Words  ⌃⌥R"
         loginItem?.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
 
@@ -233,6 +255,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func pickAgent(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String, let a = Agent(rawValue: id) else { return }
         Agent.current = a
+    }
+
+    @objc private func openReview() {
+        guard let words else { return }
+        if review == nil { review = ReviewWindowController(words: words, store: store) }
+        review?.show()
     }
 
     @objc private func pickLanguage(_ sender: NSMenuItem) {
@@ -279,6 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     /// Rebuilt on every open, so a newly installed CLI shows up without restarting Sokiable.
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === statusItem.menu { refreshCount(); return }
         if menu === langMenu {
             menu.removeAllItems()
             let langs = TargetLanguage.available.sorted { TargetLanguage.name($0) < TargetLanguage.name($1) }

@@ -39,6 +39,7 @@ final class SQLiteDB {
             case let s as String: sqlite3_bind_text(st, idx, s, -1, Self.transient)
             case let n as Int: sqlite3_bind_int64(st, idx, Int64(n))
             case let n as Int64: sqlite3_bind_int64(st, idx, n)
+            case let d as Double: sqlite3_bind_double(st, idx, d)
             default: sqlite3_bind_null(st, idx)
             }
         }

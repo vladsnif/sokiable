@@ -27,6 +27,9 @@ Romanian, Hebrew, Danish, Finnish, Hungarian, Indonesian and Vietnamese. Pick on
   No Screen Recording permission is needed: Sokiable uses the system ⌃⇧⌘4 capture.
 - **Text-to-speech** with the best voice installed for the language.
 - **Personal vocabulary:** saved words keep the sentence and app they came from, with CSV export.
+- **Built-in flashcards** (⌃⌥R): review saved words with spaced repetition. Each card shows the
+  word in the sentence you found it in; grade yourself Again / Hard / Good / Easy and Sokiable
+  schedules the next review (1 day, 3 days, a week, a month…). No extra app needed.
 - **Optional "Explain"** (⌘E) asks a local coding-agent CLI you already have:
   [Claude Code](https://docs.anthropic.com/en/docs/claude-code),
   [Codex](https://github.com/openai/codex) or
@@ -68,6 +71,7 @@ To start Sokiable at login, turn on **Launch at Login** in its menu.
 |---|---|
 | ⌃⌥T | look up the selected text |
 | ⌃⌥O | select a screen region → OCR → look up |
+| ⌃⌥R | review saved words (flashcards). Space shows the answer, 1–4 grade it |
 | Right-click → Services → "Sokiable: Translate" | same as ⌃⌥T. You can bind your own shortcut in Keyboard → Shortcuts → Services |
 | Right-click an image → Services → "Sokiable: Translate Text in Image" | OCR an image |
 | In the panel: ⌘R / ⌘D / ⌘E / Esc | speak / save word / explain / close |
@@ -99,6 +103,7 @@ app/Sources/Sokiable/
   Services.swift           personal vocabulary (SQLite), Explain via local agent CLIs
   Speech.swift             AVSpeechSynthesizer voice selection
   Language.swift           target language setting
+  Review.swift             flashcards and the spaced-repetition scheduler
 ```
 
 ## License
