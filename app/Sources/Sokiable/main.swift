@@ -50,12 +50,14 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--ocr" {
     RunLoop.main.run()
 }
 
-// Render the panel to a PNG (dev check of the layout):  Sokiable --snapshot out.png "text"
+// Render the panel to a PNG (dev check of the layout):  Sokiable --snapshot out.png "text" ["machine translation"]
 if CommandLine.arguments.count >= 4, CommandLine.arguments[1] == "--snapshot" {
     let store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path)
     let model = LookupModel()
     model.show(store.analyze(CommandLine.arguments[3]))
     model.translating = false
+    // Apple Translation needs a running app; a translation can be passed in for README images.
+    if CommandLine.arguments.count >= 5 { model.machineTranslation = CommandLine.arguments[4] }
     if model.machineTranslation == nil { model.machineTranslation = "(Apple Translation result goes here)" }
     MainActor.assumeIsolated {
         let view = LookupView(model: model).environment(\.isSnapshot, true)

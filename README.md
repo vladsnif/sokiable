@@ -12,6 +12,8 @@ Romanian, Hebrew, Danish, Finnish, Hungarian, Indonesian and Vietnamese. Pick on
 
 [Українською](README.uk.md)
 
+![Select text, press ⌃⌥T](app/docs/demo.gif)
+
 | Word | Sentence | Other languages |
 |---|---|---|
 | ![Word card](app/docs/panel-word.png) | ![Sentence breakdown](app/docs/panel-sentence.png) | ![Foreign text](app/docs/panel-foreign.png) |
@@ -104,6 +106,7 @@ app/Sources/Sokiable/
   Speech.swift             AVSpeechSynthesizer voice selection
   Language.swift           target language setting
   Review.swift             flashcards and the spaced-repetition scheduler
+scripts/make-demo-gif.sh   re-renders app/docs/demo.gif from the real panels
 ```
 
 ## License

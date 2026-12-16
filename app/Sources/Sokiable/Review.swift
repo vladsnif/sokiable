@@ -251,26 +251,42 @@ struct ReviewView: View {
 
 // MARK: - Window
 
+/// A floating panel on the current Space, over whatever you are doing. It takes the keyboard
+/// (Space, 1–4, Esc) without activating Sokiable, so nothing jumps to another window or desktop.
 final class ReviewWindowController {
-    private var window: NSWindow?
+    private var panel: KeyPanel?
     private let model: ReviewModel
 
     init(words: UserWords, store: DictionaryStore?) {
         model = ReviewModel(words: words, store: store)
-        model.onClose = { [weak self] in self?.window?.close() }
+        model.onClose = { [weak self] in self?.panel?.close() }
     }
 
     func show() {
         model.start()
-        if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: ReviewView(model: model)))
-            w.title = "Review Words"
-            w.styleMask = [.titled, .closable]
-            w.isReleasedWhenClosed = false
-            w.center()
-            window = w
+        if panel == nil {
+            let p = KeyPanel(contentRect: NSRect(x: 0, y: 0, width: 460, height: 520),
+                             styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView, .closable],
+                             backing: .buffered, defer: true)
+            p.titleVisibility = .hidden
+            p.titlebarAppearsTransparent = true
+            [.miniaturizeButton, .zoomButton].forEach { p.standardWindowButton($0)?.isHidden = true }
+            p.isMovableByWindowBackground = true
+            p.isFloatingPanel = true
+            p.level = .floating
+            p.hidesOnDeactivate = false
+            p.isReleasedWhenClosed = false
+            p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+            p.contentViewController = NSHostingController(rootView: ReviewView(model: model))
+            panel = p
         }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        guard let panel else { return }
+        // Center on the screen the mouse is on.
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main!
+        let vf = screen.visibleFrame, size = panel.frame.size
+        panel.setFrameOrigin(NSPoint(x: vf.midX - size.width / 2, y: vf.midY - size.height / 2))
+        panel.orderFrontRegardless()
+        panel.makeKey()
     }
 }
