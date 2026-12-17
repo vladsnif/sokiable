@@ -238,7 +238,7 @@ final class ServiceProvider: NSObject {
     }
 
     @objc func lookupImage(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
-        if let urls = pboard.readObjects(forClasses: [NSURL.self]) as? [URL], let u = urls.first, let img = NSImage(contentsOf: u) {
+        if let urls = pboard.readObjects(forClasses: [NSURL.self]) as? [URL], let u = urls.first, u.isFileURL, let img = NSImage(contentsOf: u) {
             onImage(img)
         } else if let img = NSImage(pasteboard: pboard) {
             onImage(img)

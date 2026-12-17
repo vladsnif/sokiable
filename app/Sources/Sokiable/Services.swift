@@ -7,6 +7,8 @@ final class UserWords {
 
     init(path: String) throws {
         db = try SQLiteDB(path: path, readOnly: false)
+        // Saved sentences come from whatever the user was reading: keep the file to this user.
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
         db.exec("""
         CREATE TABLE IF NOT EXISTS words(
           id INTEGER PRIMARY KEY,
@@ -161,8 +163,10 @@ enum Agent: String, CaseIterable {
                      "--output-last-message", outputFile.path, "-"],
                     Explainer.systemPrompt + "\n\n" + prompt)
         case .copilot:
-            return (["-p", Explainer.systemPrompt + "\n\n" + prompt, "-s", "--no-color",
-                     "--available-tools", "", "--disable-builtin-mcps", "--no-custom-instructions"], nil)
+            // The prompt goes through stdin, so the selected text never shows up in `ps`.
+            return (["-s", "--no-color", "--available-tools", "", "--disable-builtin-mcps",
+                     "--no-custom-instructions", "--no-ask-user"],
+                    Explainer.systemPrompt + "\n\n" + prompt)
         }
     }
 }
@@ -202,6 +206,19 @@ enum Explainer {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = Agent.loginPath
         env["NO_COLOR"] = "1"
+        // Copilot has no flag to skip the user's MCP servers, plugins, skills and hooks, and it
+        // starts them all even when the model gets no tools. An empty config folder per run does
+        // skip them (the sign-in lives in the Keychain), and deleting it afterwards also removes
+        // the session history Copilot would keep of the selected text.
+        var copilotHome: URL?
+        if agent == .copilot {
+            let home = FileManager.default.temporaryDirectory.appendingPathComponent("sokiable-copilot-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true,
+                                                     attributes: [.posixPermissions: 0o700])
+            env["COPILOT_HOME"] = home.path
+            copilotHome = home
+        }
+        defer { if let copilotHome { try? FileManager.default.removeItem(at: copilotHome) } }
         p.environment = env
         let input = Pipe(), output = Pipe(), errPipe = Pipe()
         p.standardInput = input
