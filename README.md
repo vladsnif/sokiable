@@ -42,18 +42,23 @@ Romanian, Hebrew, Danish, Finnish, Hungarian, Indonesian and Vietnamese. Pick on
   [GitHub Copilot CLI](https://github.com/github/copilot-cli). Each CLI runs with no tools, no MCP servers and
   none of your own config. See [SECURITY.md](SECURITY.md).
 
-## Requirements
+## Install
+
+**Recommended: build from source.** Then you know exactly what you run.
+
+### Requirements
 
 - macOS 15 or later
 - Xcode 16+ or the Swift 6 toolchain
 - Python 3 and ~1.3 GB of free disk space while building the dictionary
   (~450 MB once built)
 
-## Build
+### Build
 
 ```bash
 git clone https://github.com/vladsnif/sokiable.git && cd sokiable
 scripts/fetch-dict.sh            # downloads Wiktionary data (~530 MB) and builds data/dict.sqlite (~50 s)
+scripts/make-signing-cert.sh     # once: creates a free self-signed signing certificate (see below)
 app/scripts/build-app.sh --run   # builds ~/Applications/Sokiable.app and launches it
 ```
 
@@ -64,13 +69,63 @@ To keep other translation languages, rebuild the dictionary with your own list
 python3 -I importer/build_dict.py data/raw/en.jsonl.gz data/dict.sqlite --langs uk,de,ka,be
 ```
 
+To start Sokiable at login, turn on **Launch at Login** in its menu.
+
+### Accessibility permission and signing
+
 On first launch, give Sokiable **Accessibility** access: System Settings → Privacy & Security →
 Accessibility. Without it the hotkey cannot read the selected text.
 
-If you have an Apple Development certificate, the build script signs with it, and the permission
-survives rebuilds. With an ad-hoc signature, macOS asks again after every rebuild.
+macOS ties that permission to the app's code signature. An ad-hoc signature changes with every
+build, so the permission would be lost each time. That is why:
 
-To start Sokiable at login, turn on **Launch at Login** in its menu.
+- **Official builds** are signed with one self-signed certificate, so the permission survives updates.
+- **When you build from source**, run `scripts/make-signing-cert.sh` once. It creates a free
+  `Sokiable Self-Signed` certificate in your login keychain (it does not change system trust), and
+  `build-app.sh` uses it. Without it the build falls back to an ad-hoc signature and warns you.
+  `build-app.sh` prefers `SOKIABLE_SIGN_IDENTITY`, then an Apple Development or Developer ID
+  certificate if you have one, then the self-signed one.
+- **If the permission is lost** (for example after switching certificates): open Accessibility
+  settings, remove Sokiable with "−", run the app again and re-enable it.
+
+### Prebuilt downloads
+
+Releases on the [Releases page](../../releases) contain a macOS `.zip`, a Windows `.exe` and
+`SHA256SUMS`. The dictionary is not included: build it with `scripts/fetch-dict.*`
+(see [DATA_LICENSE.md](DATA_LICENSE.md)).
+
+These builds are **not signed with a paid certificate and not notarized**: this is a free
+open-source project and has no budget for Apple's or Microsoft's programs. So the system will warn you
+the first time. You can verify what you downloaded instead:
+
+```bash
+gh attestation verify Sokiable-macos-<version>.zip --repo vladsnif/sokiable
+shasum -a 256 -c SHA256SUMS --ignore-missing
+```
+
+The attestation proves the file was built by this repository's GitHub workflow.
+
+- **macOS:** unzip, move `Sokiable.app` to `~/Applications`, try to open it, then go to System Settings →
+  Privacy & Security and click **Open Anyway** next to the Sokiable message.
+- **Windows:** in the SmartScreen dialog click **More info → Run anyway**.
+
+Please do not turn off Gatekeeper or SmartScreen for the whole system.
+
+Check the official macOS signature (the fingerprint is the SHA-256 of the signing certificate):
+
+```bash
+codesign -dvv ~/Applications/Sokiable.app 2>&1 | grep -E "Identifier|Authority"
+# Identifier=local.sokiable.app
+# Authority=Sokiable Self-Signed
+codesign -d --extract-certificates=/tmp/sokiable-cert- ~/Applications/Sokiable.app 2>/dev/null
+openssl x509 -inform der -in /tmp/sokiable-cert-0 -noout -fingerprint -sha256
+```
+
+Official certificate SHA-256 fingerprint:
+
+<!-- TODO(owner): replace the line below with the real fingerprint after creating the certificate:
+     run scripts/make-signing-cert.sh, copy the "SHA-256 fingerprint" it prints. -->
+`FINGERPRINT-NOT-SET-YET (the official certificate has not been created)`
 
 ## Usage
 
