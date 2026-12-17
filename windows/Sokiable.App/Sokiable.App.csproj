@@ -31,5 +31,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Sokiable.Core/Sokiable.Core.csproj" />
+    <!-- The release dictionary; see Sokiable.Data.csproj and Paths.Dictionary. -->
+    <ProjectReference Include="../Sokiable.Data/Sokiable.Data.csproj" />
   </ItemGroup>
 </Project>

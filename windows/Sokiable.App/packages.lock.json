@@ -60,6 +60,9 @@
         "dependencies": {
           "Microsoft.Data.Sqlite": "[11.0.1, )"
         }
+      },
+      "sokiable.data": {
+        "type": "Project"
       }
     }
   }

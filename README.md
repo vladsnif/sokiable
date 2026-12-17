@@ -91,11 +91,12 @@ build, so the permission would be lost each time. That is why:
 ### Prebuilt downloads
 
 Get them on the [website](https://vladsnif.github.io/sokiable/) or the [Releases page](../../releases):
-`Sokiable-macos.dmg` (also as `.zip`), `Sokiable-windows-x64.zip` and `SHA256SUMS`.
+`Sokiable-macos.dmg` (also as `.zip`), `Sokiable-windows-x64.exe` and `SHA256SUMS`.
 They include a ready dictionary built by CI from Wiktionary (CC BY-SA 4.0, see
 [DATA_LICENSE.md](DATA_LICENSE.md)), so nothing else is needed. A `dict.sqlite` you put in
 Application Support (`%LOCALAPPDATA%\Sokiable` on Windows) takes precedence over the bundled one.
-`Sokiable-windows-x64.exe` is the app alone, for updating without downloading the dictionary again.
+The Windows exe carries the dictionary inside and unpacks it to `%LOCALAPPDATA%\Sokiable\bundled`
+on first start (a few seconds, about 450 MB).
 
 These builds are **not signed with a paid certificate and not notarized**: this is a free
 open-source project and has no budget for Apple's or Microsoft's programs. So the system will warn you
@@ -110,7 +111,7 @@ The attestation proves the file was built by this repository's GitHub workflow.
 
 - **macOS:** open the DMG, drag `Sokiable.app` to Applications, try to open it, then go to System Settings →
   Privacy & Security and click **Open Anyway** next to the Sokiable message.
-- **Windows:** unzip the folder, run `Sokiable.exe`, and in the SmartScreen dialog click
+- **Windows:** run `Sokiable-windows-x64.exe` and in the SmartScreen dialog click
   **More info → Run anyway**.
 
 Please do not turn off Gatekeeper or SmartScreen for the whole system.
@@ -170,13 +171,13 @@ It is new and not yet tested on real hardware: reports are welcome.
 Text recognition and speech use Windows' built-in engines (Windows 10 2004 or newer).
 Not there yet: whole-sentence machine translation (Explain gives one) and Copilot as an explain agent.
 
-**Get it.** Download [`Sokiable-windows-x64.zip`](https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.zip) from the latest release (the app and the dictionary; unzip and run `Sokiable.exe`), or build it:
+**Get it.** Download [`Sokiable-windows-x64.exe`](https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe) from the latest release: one file with the dictionary inside. Or build it:
 
 ```powershell
 dotnet publish windows/Sokiable.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out
 ```
 
-**Dictionary.** Sokiable reads `%LOCALAPPDATA%\Sokiable\dict.sqlite` if it exists, otherwise the `dict.sqlite` next to `Sokiable.exe`. To use your own build, copy it to the first place, or build it on Windows (needs Python 3):
+**Dictionary.** Sokiable reads `%LOCALAPPDATA%\Sokiable\dict.sqlite` if it exists, otherwise a `dict.sqlite` next to `Sokiable.exe`, otherwise the copy built into the release exe. To use your own build, copy it to the first place, or build it on Windows (needs Python 3):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\fetch-dict.ps1

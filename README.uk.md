@@ -32,7 +32,7 @@ macOS прив'язує дозвіл до підпису застосунку. A
 
 ### Готові збірки
 
-На [сайті](https://vladsnif.github.io/sokiable/) і на сторінці [Releases](../../releases) лежать `Sokiable-macos.dmg` (і `.zip`) для macOS, `Sokiable-windows-x64.zip` для Windows і `SHA256SUMS`. Готовий словник (зібраний у CI з Wiktionary, CC BY-SA 4.0) уже всередині, більше нічого не треба. Власний `dict.sqlite` в Application Support (на Windows: `%LOCALAPPDATA%\Sokiable`) має перевагу над вбудованим. `Sokiable-windows-x64.exe` — тільки застосунок, щоб оновитися без повторного завантаження словника. Вони **не підписані платним сертифікатом і не нотаризовані**: проєкт безкоштовний опенсорс і не має бюджету на програми Apple чи Microsoft. Тому система попередить під час першого запуску. Перевір файл:
+На [сайті](https://vladsnif.github.io/sokiable/) і на сторінці [Releases](../../releases) лежать `Sokiable-macos.dmg` (і `.zip`) для macOS, `Sokiable-windows-x64.exe` для Windows і `SHA256SUMS`. Готовий словник (зібраний у CI з Wiktionary, CC BY-SA 4.0) уже всередині, більше нічого не треба. Власний `dict.sqlite` в Application Support (на Windows: `%LOCALAPPDATA%\Sokiable`) має перевагу над вбудованим. Exe для Windows несе словник у собі й під час першого запуску розпаковує його в `%LOCALAPPDATA%\Sokiable\bundled` (кілька секунд, близько 450 МБ). Вони **не підписані платним сертифікатом і не нотаризовані**: проєкт безкоштовний опенсорс і не має бюджету на програми Apple чи Microsoft. Тому система попередить під час першого запуску. Перевір файл:
 
 ```bash
 gh attestation verify Sokiable-macos.dmg --repo vladsnif/sokiable
@@ -40,7 +40,7 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 ```
 
 - **macOS:** Системні параметри → Приватність і безпека → **Відкрити все одно**.
-- **Windows:** розпакуй папку, запусти `Sokiable.exe`, у SmartScreen натисни **Докладніше → Виконати в будь-якому разі**.
+- **Windows:** запусти `Sokiable-windows-x64.exe`, у SmartScreen натисни **Докладніше → Виконати в будь-якому разі**.
 
 Не вимикай Gatekeeper чи SmartScreen загалом. Підпис офіційної збірки macOS: `codesign -dvv ~/Applications/Sokiable.app` має показати `Authority=Sokiable Self-Signed`.
 
@@ -76,7 +76,7 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 
 Гарячі клавіші: Ctrl+Alt+T (виділення), Ctrl+Alt+O (ділянка екрана через Win+Shift+S), Ctrl+Alt+R (картки). У панелі: Ctrl+R / Ctrl+E / Ctrl+D.
 
-Завантаж [`Sokiable-windows-x64.zip`](https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.zip) з останнього релізу: там застосунок і словник, розпакуй і запусти `Sokiable.exe`. Власний словник клади в `%LOCALAPPDATA%\Sokiable\dict.sqlite` (зібрати: `scripts\fetch-dict.ps1`, потрібен Python 3), він має перевагу над вбудованим.
+Завантаж [`Sokiable-windows-x64.exe`](https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe) з останнього релізу: один файл, словник усередині. Власний словник клади в `%LOCALAPPDATA%\Sokiable\dict.sqlite` (зібрати: `scripts\fetch-dict.ps1`, потрібен Python 3), він має перевагу над вбудованим.
 
 ## Файли
 
