@@ -42,4 +42,10 @@ contain prompt injection. What is done about it:
   (macOS) or always (Windows). Clipboard managers that ignore the transient markers may record it.
 - Release builds are not signed with a paid certificate or notarized: the project is free and has no
   budget for one. Build from source if you want to verify what you run.
+- Official macOS builds use one self-signed certificate (`Sokiable Self-Signed`). It keeps the
+  Accessibility permission across updates but is not trusted by macOS, so it proves nothing about the
+  author. Trust in prebuilt files rests on the build provenance attestation
+  (`gh attestation verify <file> --repo vladsnif/sokiable`) and the `SHA256SUMS` file, which show that
+  a file came from this repository's workflow. If the certificate's private key leaked, an attacker
+  could sign an app that inherits the permission: the key lives only in a repository secret.
 - The "Explain" agents are third-party programs; their own behavior is outside this project's control.

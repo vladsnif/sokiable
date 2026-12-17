@@ -22,16 +22,33 @@ mkdir -p "$DEST/Contents/MacOS" "$DEST/Contents/Resources"
 cp "$BIN" "$DEST/Contents/MacOS/Sokiable"
 cp Resources/Info.plist "$DEST/Contents/Info.plist"
 cp Resources/AppIcon.icns "$DEST/Contents/Resources/AppIcon.icns"
-# Sign with a real certificate when there is one: macOS then ties Accessibility / Screen Recording
+# Sign with a fixed certificate when there is one: macOS then ties Accessibility / Screen Recording
 # to "this identifier + this certificate", so permissions survive rebuilds. An ad-hoc signature
 # is tied to the binary's hash instead, and every rebuild silently invalidates the permissions.
-IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')"
+# Order: SOKIABLE_SIGN_IDENTITY, then Apple Development / Developer ID Application, then the free
+# self-signed "Sokiable Self-Signed" (scripts/make-signing-cert.sh), then ad-hoc.
+# SOKIABLE_KEYCHAIN limits the search (and the signing) to one keychain file.
+KC_ARGS=()
+[[ -n "${SOKIABLE_KEYCHAIN:-}" ]] && KC_ARGS=("$SOKIABLE_KEYCHAIN")
+IDENTITY="${SOKIABLE_SIGN_IDENTITY:-}"
+if [[ -z "$IDENTITY" ]]; then
+  IDENTITY="$(security find-identity -v -p codesigning "${KC_ARGS[@]}" 2>/dev/null \
+    | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')"
+fi
+if [[ -z "$IDENTITY" ]]; then
+  # No -v: a self-signed certificate is reported as "not trusted", but codesign can still use it.
+  IDENTITY="$(security find-identity -p codesigning "${KC_ARGS[@]}" 2>/dev/null \
+    | awk -F'"' '/"Sokiable Self-Signed"/ {print $2; exit}')"
+fi
+SIGN_KC=()
+[[ -n "${SOKIABLE_KEYCHAIN:-}" ]] && SIGN_KC=(--keychain "$SOKIABLE_KEYCHAIN")
 if [[ -n "$IDENTITY" ]]; then
-  codesign --force --options runtime --sign "$IDENTITY" --identifier local.sokiable.app "$DEST"
+  codesign --force --options runtime --sign "$IDENTITY" "${SIGN_KC[@]}" --identifier local.sokiable.app "$DEST"
   echo "Signed with: $IDENTITY"
 else
   codesign --force --options runtime --sign - --identifier local.sokiable.app "$DEST"
-  echo "WARNING: ad-hoc signature — macOS permissions will need re-granting after every rebuild" >&2
+  echo "WARNING: ad-hoc signature: macOS permissions will need re-granting after every rebuild." >&2
+  echo "         Run scripts/make-signing-cert.sh once (free, local) to keep them." >&2
 fi
 
 if [[ ! -f "$ROOT/data/dict.sqlite" && ! -f "$SUPPORT/dict.sqlite" ]]; then
