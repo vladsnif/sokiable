@@ -2,12 +2,13 @@
 name = "sokiable-importer"
 version = "0.0.0"
 description = "Builds the Sokiable SQLite dictionary from the kaikki.org Wiktionary dump."
-# The code uses the walrus operator (3.8); nothing newer than that.
-requires-python = ">=3.8"
+# The code itself needs only 3.8 (walrus operator), but 3.8 is end-of-life, no longer available on
+# GitHub's ubuntu-latest, and 3.9 is the stock macOS Python, so 3.9 is the tested minimum.
+requires-python = ">=3.9"
 
 [tool.ruff]
 line-length = 120
-target-version = "py38"
+target-version = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S"]
