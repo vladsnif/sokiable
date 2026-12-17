@@ -16,7 +16,6 @@ jobs:
     permissions:
       contents: read
     env:
-      REL_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('dev-{0}', github.sha) }}
       CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
       CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
     steps:
@@ -65,10 +64,23 @@ jobs:
             echo "$out" | grep -q "Authority=Sokiable Self-Signed"
           fi
 
-      - name: Zip
+      # File names carry no version, so https://github.com/<repo>/releases/latest/download/<name>
+      # (used by the website) always points at the newest release.
+      - name: Zip and disk image
         run: |
-          mkdir -p dist
-          ditto -c -k --keepParent "$RUNNER_TEMP/pkg/Sokiable.app" "dist/Sokiable-macos-${REL_VERSION}.zip"
+          APP="$RUNNER_TEMP/pkg/Sokiable.app"
+          mkdir -p dist "$RUNNER_TEMP/dmg"
+          ditto -c -k --keepParent "$APP" dist/Sokiable-macos.zip
+          ditto "$APP" "$RUNNER_TEMP/dmg/Sokiable.app"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          hdiutil create -volname Sokiable -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO -ov \
+            dist/Sokiable-macos.dmg
+          if [ "${{ steps.cert.outputs.signed }}" = "cert" ]; then
+            H="$(security find-identity -p codesigning "$SOKIABLE_KEYCHAIN" | awk '/"Sokiable Self-Signed"/ {print $2; exit}')"
+            codesign --force --sign "$H" --keychain "$SOKIABLE_KEYCHAIN" dist/Sokiable-macos.dmg
+            codesign --verify --verbose=1 dist/Sokiable-macos.dmg
+          fi
+          hdiutil verify dist/Sokiable-macos.dmg
 
       - name: Delete the temporary keychain
         if: always()
@@ -80,15 +92,15 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos
-          path: dist/*.zip
+          path: |
+            dist/Sokiable-macos.zip
+            dist/Sokiable-macos.dmg
           if-no-files-found: error
 
   windows:
     runs-on: windows-latest
     permissions:
       contents: read
-    env:
-      REL_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('dev-{0}', github.sha) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -109,7 +121,7 @@ jobs:
         shell: bash
         run: |
           mkdir dist
-          cp out/Sokiable.exe "dist/Sokiable-windows-x64-${REL_VERSION}.exe"
+          cp out/Sokiable.exe dist/Sokiable-windows-x64.exe
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

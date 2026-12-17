@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sokiable: offline English dictionary for Mac and Windows</title>
+<meta name="description" content="Select English text anywhere, press a hotkey, get the translation, meanings and pronunciation. Offline, free and open source.">
+<meta property="og:title" content="Sokiable">
+<meta property="og:description" content="Know the word. Say it right. An offline English dictionary in a hotkey popup.">
+<meta property="og:image" content="https://vladsnif.github.io/sokiable/img/banner.png">
+<link rel="icon" href="img/favicon.png">
+<style>
+  :root {
+    --bg: #F7F6F2; --ink: #1B2230; --muted: #5A6372; --line: #E3E1DA; --card: #FFFFFF;
+    --accent: #2F64E0; --accent-ink: #FFFFFF; --shadow: 0 24px 56px rgba(27,34,48,0.14);
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --serif: "Charis SIL", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161E; --ink: #ECEAE4; --muted: #9AA2AF; --line: #2A3140; --card: #1B2230;
+      --accent: #5B86F0; --shadow: 0 24px 56px rgba(0,0,0,0.45);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--sans); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  html[data-lang="en"] .uk, html[data-lang="uk"] .en { display: none !important; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 700; font-size: 19px; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 36px; height: 36px; }
+  nav { display: flex; align-items: center; gap: 22px; font-size: 15px; }
+  nav a { color: var(--muted); }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .lang button { border: 0; background: none; color: var(--muted); font: 600 13px var(--sans); padding: 5px 11px; cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+  .hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 56px; align-items: center; padding: 56px 0 72px; }
+  h1 { margin: 0; font-size: clamp(52px, 8vw, 88px); line-height: 1; letter-spacing: -0.03em; }
+  .ipa { margin: 12px 0 0; font-family: var(--serif); font-size: 26px; color: var(--muted); }
+  .accent { color: var(--accent); }
+  .tagline { margin: 28px 0 10px; font-size: clamp(26px, 3.4vw, 36px); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+  .sub { margin: 0; font-size: 19px; color: var(--muted); max-width: 560px; }
+  kbd { font: 600 0.9em var(--sans); padding: 1px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--card); color: var(--ink); white-space: nowrap; }
+
+  .downloads { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 12px; font-weight: 600; font-size: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .btn:hover { text-decoration: none; border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn small { font-weight: 500; opacity: 0.8; }
+  .meta { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 26px 28px; display: flex; flex-direction: column; gap: 14px; }
+  .card .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .card .word { font-size: 30px; font-weight: 700; }
+  .card .pron { font-family: var(--serif); font-size: 20px; color: var(--muted); }
+  .card .pos { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
+  .card .sense { display: flex; gap: 10px; }
+  .card .n { color: var(--muted); }
+  .card .tr { font-size: 19px; font-weight: 600; display: block; }
+  .card .gloss { font-size: 15px; color: var(--muted); display: block; margin-top: 4px; }
+  .card .ex { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--muted); display: block; margin-top: 6px; }
+  .card .rule { height: 1px; background: var(--line); }
+  .card .foot { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+  .card .save { font-weight: 600; color: var(--accent); }
+
+  section { padding: 64px 0; border-top: 1px solid var(--line); }
+  h2 { margin: 0 0 10px; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15; }
+  .lead { margin: 0 0 36px; color: var(--muted); font-size: 18px; max-width: 680px; }
+  .demo { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .feature { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .feature h3 { margin: 0 0 6px; font-size: 18px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: block; }
+  .shots figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
+
+  .platforms { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .platform { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 26px; }
+  .platform h3 { margin: 0 0 4px; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+  .platform .req { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .tag { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 16px; }
+  ol.steps li { counter-increment: s; position: relative; padding-left: 38px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 700; display: grid; place-items: center; }
+  ol.steps b { display: block; }
+  ol.steps p { margin: 2px 0 0; color: var(--muted); font-size: 15.5px; }
+  pre { margin: 8px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); overflow-x: auto; font: 13.5px/1.5 var(--mono); color: var(--ink); }
+  code { font-family: var(--mono); font-size: 0.9em; }
+  .note { margin-top: 18px; font-size: 14px; color: var(--muted); }
+
+  .verify { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .fpr { font: 13px/1.6 var(--mono); word-break: break-all; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 24px; }
+    .features, .shots { grid-template-columns: 1fr 1fr; }
+    .platforms, .verify { grid-template-columns: 1fr; }
+    nav .opt { display: none; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 18px; }
+    .features, .shots { grid-template-columns: 1fr; }
+    .btn { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><img src="img/icon-256.png" alt="" width="36" height="36">Sokiable</a>
+    <nav>
+      <a class="opt" href="#features"><span class="en">Features</span><span class="uk">Можливості</span></a>
+      <a class="opt" href="#install"><span class="en">Install</span><span class="uk">Встановлення</span></a>
+      <a href="https://github.com/vladsnif/sokiable">GitHub</a>
+      <span class="lang" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="uk" aria-pressed="false">UK</button>
+      </span>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div>
+        <h1>Sokiable</h1>
+        <p class="ipa">/sɔ.ki<span class="accent">ˈ</span>a.blɛ/</p>
+        <p class="tagline"><span class="en">Know the word. Say it right.</span><span class="uk">Знай слово. Вимовляй правильно.</span></p>
+        <p class="sub">
+          <span class="en">An offline English dictionary in a hotkey popup. Select text in any app, press <kbd>⌃⌥T</kbd> on Mac or <kbd>Ctrl+Alt+T</kbd> on Windows, and see the translation, every meaning and how to say it.</span>
+          <span class="uk">Офлайн-словник англійської, що відкривається гарячою клавішею. Виділи текст у будь-якому застосунку, натисни <kbd>⌃⌥T</kbd> на Mac або <kbd>Ctrl+Alt+T</kbd> на Windows і побач переклад, усі значення та вимову.</span>
+        </p>
+        <div class="downloads" id="downloads">
+          <a class="btn primary" id="dl-mac" href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.09 1.75-.96 2.79 1.02.08 2.05-.52 2.68-1.27z"/></svg>
+            <span><span class="en">Download for Mac</span><span class="uk">Завантажити для Mac</span> <small>.dmg</small></span>
+          </a>
+          <a class="btn" id="dl-win" href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.3H3V5.1zm0 13.8 7.4 1.1v-7.2H3v6.1zM11.3 3.9 21 2.5v8.8h-9.7V3.9zm0 16.2 9.7 1.4v-8.7h-9.7v7.3z"/></svg>
+            <span><span class="en">Download for Windows</span><span class="uk">Завантажити для Windows</span> <small>.exe</small></span>
+          </a>
+        </div>
+        <p class="meta">
+          <span id="release-line"><span class="en">Latest release</span><span class="uk">Останній реліз</span></span> ·
+          <a href="https://github.com/vladsnif/sokiable/releases/latest"><span class="en">all files and notes</span><span class="uk">усі файли й нотатки</span></a> ·
+          <span class="en">free, MIT</span><span class="uk">безкоштовно, MIT</span>
+        </p>
+      </div>
+
+      <div class="card" aria-label="Example dictionary card">
+        <div class="head"><span class="word">sociable</span><span class="pron">/<span class="accent">ˈ</span>soʊ.ʃə.bəl/</span></div>
+        <p class="pos">ADJECTIVE</p>
+        <div class="sense"><span class="n">1.</span>
+          <div>
+            <span class="tr">товариський, компанійський</span>
+            <span class="gloss">Enjoying the company of other people.</span>
+            <span class="ex">She is a very sociable person.</span>
+          </div>
+        </div>
+        <div class="rule"></div>
+        <div class="foot"><span>not “сокіабле”</span><span class="save">＋ Save</span></div>
+      </div>
+    </div>
+
+    <section aria-labelledby="see">
+      <h2 id="see"><span class="en">Select, press, understand</span><span class="uk">Виділи, натисни, зрозумій</span></h2>
+      <p class="lead">
+        <span class="en">The dictionary is built from Wiktionary and lives on your computer: no network, no account, no API key.</span>
+        <span class="uk">Словник зібраний з Wiktionary і лежить на твоєму комп'ютері: без інтернету, облікового запису й API-ключа.</span>
+      </p>
+      <img class="demo" src="img/demo.gif" width="2400" height="1520" loading="lazy" alt="Selecting English text and pressing the hotkey opens the Sokiable panel">
+    </section>
+
+    <section id="features" aria-labelledby="feat">
+      <h2 id="feat"><span class="en">What it does</span><span class="uk">Що вміє</span></h2>
+      <p class="lead">
+        <span class="en">Translate into any of 25 languages, including Ukrainian, German, Spanish, Polish and Japanese.</span>
+        <span class="uk">Перекладає на будь-яку з 25 мов, серед них українська, німецька, іспанська, польська та японська.</span>
+      </p>
+      <div class="features">
+        <div class="feature">
+          <h3><span class="en">Word → full card</span><span class="uk">Слово → повна картка</span></h3>
+          <p><span class="en">Every sense with its own translation, IPA and examples. Idioms and phrasal verbs too.</span><span class="uk">Кожне значення зі своїм перекладом, IPA та прикладами. Ідіоми й фразові дієслова теж.</span></p>
+        </div>
+        <div class="feature">
+          <h3><span class="en">Sentence → breakdown</span><span class="uk">Речення → розбір</span></h3>
+          <p><span class="en">Each word reduced to its base form: <code>caused → cause</code>, <code>turned out → turn out</code>.</span><span class="uk">Кожне слово зведене до початкової форми: <code>caused → cause</code>, <code>turned out → turn out</code>.</span></p>
+        </div>
+        <div class="feature">
+          <h3><span class="en">Text in images</span><span class="uk">Текст на зображеннях</span></h3>
+          <p><span class="en">Select a screen region with <kbd>⌃⌥O</kbd> and Sokiable reads the text with on-device OCR.</span><span class="uk">Виділи ділянку екрана через <kbd>⌃⌥O</kbd>, і Sokiable прочитає текст розпізнаванням на пристрої.</span></p>
+        </div>
+        <div class="feature">
+          <h3><span class="en">Hear it</span><span class="uk">Почуй вимову</span></h3>
+          <p><span class="en">Text-to-speech with the best voice on your system. Click a word to hear it slowly.</span><span class="uk">Озвучення найкращим голосом у системі. Клацни слово, щоб почути його повільно.</span></p>
+        </div>
+        <div class="feature">
+          <h3><span class="en">Your vocabulary</span><span class="uk">Твій словник</span></h3>
+          <p><span class="en">Saved words keep the sentence they came from. Review them as flashcards with spaced repetition.</span><span class="uk">Збережені слова пам'ятають речення, звідки вони. Повторюй їх картками з інтервальним повторенням.</span></p>
+        </div>
+        <div class="feature">
+          <h3><span class="en">Explain, if you want</span><span class="uk">Пояснення, якщо треба</span></h3>
+          <p><span class="en">Optionally asks Claude Code, Codex or Copilot already on your machine, with all their tools turned off.</span><span class="uk">За бажанням питає Claude Code, Codex чи Copilot, що вже є на комп'ютері, з вимкненими інструментами.</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="shots-h">
+      <h2 id="shots-h"><span class="en">Looks like this</span><span class="uk">Ось як це виглядає</span></h2>
+      <div class="shots">
+        <figure><img src="img/panel-word.png" width="880" height="1081" loading="lazy" alt="Word card"><figcaption><span class="en">A word</span><span class="uk">Слово</span></figcaption></figure>
+        <figure><img src="img/panel-sentence.png" width="880" height="880" loading="lazy" alt="Sentence breakdown"><figcaption><span class="en">A sentence</span><span class="uk">Речення</span></figcaption></figure>
+        <figure><img src="img/panel-foreign.png" width="880" height="338" loading="lazy" alt="Text in another language"><figcaption><span class="en">Another language</span><span class="uk">Інша мова</span></figcaption></figure>
+      </div>
+    </section>
+
+    <section id="install" aria-labelledby="inst">
+      <h2 id="inst"><span class="en">Install</span><span class="uk">Встановлення</span></h2>
+      <p class="lead">
+        <span class="en">Sokiable is free and has no budget for paid code signing, so your system will warn you once. The dictionary (about 450 MB) is built on your machine from Wiktionary.</span>
+        <span class="uk">Sokiable безкоштовний і не має бюджету на платний підпис коду, тож система один раз попередить. Словник (близько 450 МБ) збирається на твоєму комп'ютері з Wiktionary.</span>
+      </p>
+      <div class="platforms">
+        <div class="platform">
+          <h3>macOS</h3>
+          <p class="req"><span class="en">macOS 15 or later</span><span class="uk">macOS 15 або новіша</span></p>
+          <ol class="steps">
+            <li><b><span class="en">Install the app</span><span class="uk">Встанови застосунок</span></b>
+              <p><span class="en">Open <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> and drag Sokiable to Applications.</span><span class="uk">Відкрий <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> і перетягни Sokiable в Applications.</span></p></li>
+            <li><b><span class="en">Build the dictionary</span><span class="uk">Збери словник</span></b>
+              <p><span class="en">Needs Python 3 and about 1.3 GB free while building:</span><span class="uk">Потрібен Python 3 і близько 1,3 ГБ вільного місця під час збірки:</span></p>
+              <pre>git clone https://github.com/vladsnif/sokiable.git
+cd sokiable &amp;&amp; scripts/fetch-dict.sh
+mkdir -p ~/Library/Application\ Support/Sokiable
+cp data/dict.sqlite ~/Library/Application\ Support/Sokiable/</pre></li>
+            <li><b><span class="en">First launch</span><span class="uk">Перший запуск</span></b>
+              <p><span class="en">If macOS blocks it: System Settings → Privacy &amp; Security → <i>Open Anyway</i>. Then allow <i>Accessibility</i> so the hotkey can read selected text.</span><span class="uk">Якщо macOS блокує: Системні параметри → Приватність і безпека → <i>Відкрити все одно</i>. Потім дозволь <i>Універсальний доступ</i>, щоб гаряча клавіша могла читати виділений текст.</span></p></li>
+          </ol>
+        </div>
+        <div class="platform">
+          <h3>Windows <span class="tag">PREVIEW</span></h3>
+          <p class="req"><span class="en">Windows 10 (2004) or later, x64</span><span class="uk">Windows 10 (2004) або новіша, x64</span></p>
+          <ol class="steps">
+            <li><b><span class="en">Download the app</span><span class="uk">Завантаж застосунок</span></b>
+              <p><span class="en"><a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe">Sokiable-windows-x64.exe</a> is one self-contained file, no installer.</span><span class="uk"><a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe">Sokiable-windows-x64.exe</a> — один самодостатній файл, без інсталятора.</span></p></li>
+            <li><b><span class="en">Build the dictionary</span><span class="uk">Збери словник</span></b>
+              <p><span class="en">Needs Python 3. In PowerShell, inside a clone of the repository:</span><span class="uk">Потрібен Python 3. У PowerShell, у клоні репозиторію:</span></p>
+              <pre>git clone https://github.com/vladsnif/sokiable.git
+cd sokiable
+powershell -ExecutionPolicy Bypass -File scripts\fetch-dict.ps1</pre></li>
+            <li><b><span class="en">First launch</span><span class="uk">Перший запуск</span></b>
+              <p><span class="en">In the SmartScreen dialog choose <i>More info → Run anyway</i>. Sokiable lives in the tray; press <kbd>Ctrl+Alt+T</kbd> on selected text.</span><span class="uk">У вікні SmartScreen обери <i>Докладніше → Виконати в будь-якому разі</i>. Sokiable живе в треї; натисни <kbd>Ctrl+Alt+T</kbd> на виділеному тексті.</span></p></li>
+          </ol>
+        </div>
+      </div>
+      <p class="note"><span class="en">Prefer to build the app from source too? See the <a href="https://github.com/vladsnif/sokiable#install">README</a>.</span><span class="uk">Хочеш зібрати й сам застосунок з коду? Дивись <a href="https://github.com/vladsnif/sokiable/blob/main/README.uk.md">README</a>.</span></p>
+    </section>
+
+    <section aria-labelledby="ver">
+      <div class="verify">
+        <div>
+          <h2 id="ver"><span class="en">Check what you downloaded</span><span class="uk">Перевір завантажене</span></h2>
+          <p class="lead" style="margin-bottom:0">
+            <span class="en">Every release is built by GitHub Actions from this repository and carries a signed build attestation and SHA-256 checksums.</span>
+            <span class="uk">Кожен реліз збирає GitHub Actions з цього репозиторію; до нього додано підписану атестацію збірки й контрольні суми SHA-256.</span>
+          </p>
+        </div>
+        <div>
+          <pre>gh attestation verify Sokiable-macos.dmg --repo vladsnif/sokiable
+shasum -a 256 -c SHA256SUMS --ignore-missing</pre>
+          <p class="note"><span class="en">Mac builds are signed with the project's self-signed certificate. SHA-256 fingerprint:</span><span class="uk">Збірки для Mac підписані самопідписаним сертифікатом проєкту. Відбиток SHA-256:</span></p>
+          <div class="fpr">DE:EA:75:CA:44:AB:8D:FB:BF:03:EC:5A:9D:57:D3:1F:8B:A6:05:1B:CB:E8:7E:02:07:42:7F:EB:00:A6:08:CA</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span><span class="en">Code: MIT. Dictionary data: Wiktionary contributors via</span><span class="uk">Код: MIT. Дані словника: автори Wiktionary через</span> <a href="https://kaikki.org">kaikki.org</a>, CC BY-SA 4.0.</span>
+    <span><a href="https://github.com/vladsnif/sokiable">GitHub</a> · <a href="https://github.com/vladsnif/sokiable/blob/main/SECURITY.md"><span class="en">Security</span><span class="uk">Безпека</span></a> · <a href="https://github.com/vladsnif/sokiable/issues"><span class="en">Report a bug</span><span class="uk">Повідомити про помилку</span></a></span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  function setLang(l) {
+    root.dataset.lang = l;
+    root.lang = l === 'uk' ? 'uk' : 'en';
+    document.querySelectorAll('[data-set-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setLang === l)));
+    try { localStorage.setItem('sokiable-lang', l); } catch (e) {}
+  }
+  let saved = null;
+  try { saved = localStorage.getItem('sokiable-lang'); } catch (e) {}
+  setLang(saved || ((navigator.language || '').toLowerCase().startsWith('uk') ? 'uk' : 'en'));
+  document.querySelectorAll('[data-set-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setLang)));
+
+  // Put the visitor's platform first.
+  const ua = navigator.userAgent || '';
+  if (/Windows/i.test(ua)) {
+    const mac = document.getElementById('dl-mac'), win = document.getElementById('dl-win');
+    mac.classList.remove('primary'); win.classList.add('primary');
+    win.parentNode.insertBefore(win, mac);
+  }
+
+  // Version and size of the latest release (best effort; the links work without it).
+  fetch('https://api.github.com/repos/vladsnif/sokiable/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(rel => {
+      const mb = name => {
+        const a = (rel.assets || []).find(x => x.name === name);
+        return a ? ' · ' + Math.round(a.size / 1048576) + ' MB' : '';
+      };
+      document.querySelector('#dl-mac small').textContent = '.dmg' + mb('Sokiable-macos.dmg');
+      document.querySelector('#dl-win small').textContent = '.exe' + mb('Sokiable-windows-x64.exe');
+      const date = new Date(rel.published_at).toISOString().slice(0, 10);
+      document.getElementById('release-line').textContent = rel.tag_name + ' · ' + date;
+    })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>
