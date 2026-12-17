@@ -1,31 +1,6 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(scripts/check.sh:*)",
-      "Bash(./scripts/check.sh:*)",
-      "Bash(swift build:*)",
-      "Bash(swift test:*)",
-      "Bash(swift format:*)",
-      "Bash(swift --version)",
-      "Bash(dotnet build:*)",
-      "Bash(dotnet test:*)",
-      "Bash(dotnet format:*)",
-      "Bash(dotnet restore:*)",
-      "Bash(ruff:*)",
-      "Bash(pytest:*)",
-      "Bash(python3 -m pytest:*)",
-      "Bash(importer/.venv/bin/ruff:*)",
-      "Bash(importer/.venv/bin/python -m pytest:*)",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git show:*)",
-      "Bash(git branch:*)",
-      "Bash(git blame:*)",
-      "Bash(git ls-files:*)"
-    ],
     "deny": [
-      "Bash(git push:*)",
       "Read(./data/**)"
     ]
   }
