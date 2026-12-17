@@ -149,17 +149,17 @@ def pick_base(db, w):
     if uk_for(db, w, 1):
         return w
     genuine = sorted(inflection_lemmas(db, w)) + [
-        l
-        for (l, tags) in db.execute(
+        lemma
+        for (lemma, tags) in db.execute(
             "SELECT DISTINCT e.word_lc, f.tags FROM forms f JOIN entries e ON e.id=f.entry_id "
             "WHERE f.form_lc=? AND f.tags IS NOT NULL AND f.tags NOT LIKE 'form_of:%'",
             (w,),
         )
         if any(k in tags for k in INFLECTION_TAGS)
     ]
-    for l in genuine:
-        if uk_for(db, l, 1):
-            return l
+    for cand in genuine:
+        if uk_for(db, cand, 1):
+            return cand
     if is_real_word(db, w):
         return w
     if genuine:
@@ -215,7 +215,10 @@ def stats(db, path):
                 uk += 1
             else:
                 en_only += 1
-    pct = lambda x: f"{100 * x / max(total, 1):.0f}%"
+
+    def pct(x):
+        return f"{100 * x / max(total, 1):.0f}%"
+
     print(f"lexemes (без службових): {total}")
     print(f"  з українським перекладом: {uk} ({pct(uk)})")
     print(f"  лише англ. визначення:    {en_only} ({pct(en_only)})")

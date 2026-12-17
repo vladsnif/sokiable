@@ -43,8 +43,12 @@ MAX_EXAMPLE = 300
 SCHEMA = """
 PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
 CREATE TABLE entries(id INTEGER PRIMARY KEY, word TEXT, word_lc TEXT, pos TEXT, ipa TEXT, is_phrase INTEGER);
-CREATE TABLE senses(id INTEGER PRIMARY KEY, entry_id INTEGER, idx INTEGER, gloss TEXT, tags TEXT, example TEXT, form_of TEXT);
-CREATE TABLE translations(id INTEGER PRIMARY KEY, entry_id INTEGER, sense_id INTEGER, sense_hint TEXT, lang TEXT, word TEXT, tags TEXT);
+CREATE TABLE senses(
+    id INTEGER PRIMARY KEY, entry_id INTEGER, idx INTEGER, gloss TEXT, tags TEXT, example TEXT, form_of TEXT
+);
+CREATE TABLE translations(
+    id INTEGER PRIMARY KEY, entry_id INTEGER, sense_id INTEGER, sense_hint TEXT, lang TEXT, word TEXT, tags TEXT
+);
 CREATE TABLE forms(form_lc TEXT, entry_id INTEGER, tags TEXT);
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 """
@@ -95,12 +99,15 @@ def main(src: str, dst: str, langs: str) -> None:
     cur = db.cursor()
     n_in = n_entries = n_tr = 0
     t0 = time.time()
-    with gzip.open(src, "rt", encoding="utf-8") as f:
+    with gzip.open(src, "rt", encoding="utf-8", errors="replace") as f:
         for line in f:
             n_in += 1
             try:
                 e = json.loads(line)
             except json.JSONDecodeError:
+                continue
+            # A valid JSON line that is not an entry object, or has no headword, must not abort the build.
+            if not isinstance(e, dict) or not isinstance(e.get("word"), str) or not e["word"]:
                 continue
             if e.get("lang_code") != "en" or e.get("pos") in SKIP_POS:
                 continue
@@ -146,7 +153,8 @@ def main(src: str, dst: str, langs: str) -> None:
                 for t in s.get("translations", []):
                     if lang := tr_lang(t):
                         cur.execute(
-                            "INSERT INTO translations(entry_id, sense_id, sense_hint, lang, word, tags) VALUES(?,?,?,?,?,?)",
+                            "INSERT INTO translations(entry_id, sense_id, sense_hint, lang, word, tags) "
+                            "VALUES(?,?,?,?,?,?)",
                             (eid, sid, t.get("sense"), lang, t["word"], ",".join(t.get("tags", [])) or None),
                         )
                         n_tr += 1
