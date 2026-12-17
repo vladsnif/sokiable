@@ -182,10 +182,16 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      # By name: the bare dictionary artifact must not become a release file of its own.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
+          name: macos
           path: dist
-          merge-multiple: true
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows
+          path: dist
 
       - name: SHA256SUMS
         working-directory: dist
