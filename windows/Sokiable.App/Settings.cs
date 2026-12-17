@@ -16,6 +16,8 @@ internal static class Paths
 
 internal sealed class Settings
 {
+    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
+
     public string? TargetLanguage { get; set; }
     public Agent Agent { get; set; } = Agent.Claude;
 
@@ -28,8 +30,7 @@ internal sealed class Settings
     public void Save()
     {
         Directory.CreateDirectory(Paths.Folder);
-        File.WriteAllText(Paths.Settings, JsonSerializer.Serialize(this,
-            new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(Paths.Settings, JsonSerializer.Serialize(this, IndentedJson));
     }
 
     // Launch at login: the per-user Run key, no admin rights needed.

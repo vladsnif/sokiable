@@ -34,7 +34,7 @@ internal sealed class LookupWindow : Window
         ContentRendered += (_, _) => Ui.PlaceNearCursor(this);
     }
 
-    private UIElement Build()
+    private StackPanel Build()
     {
         // The explanation survives a rebuild (Ctrl+D), so take it out of the old tree first.
         (_explanation.Parent as Panel)?.Children.Remove(_explanation);
@@ -77,7 +77,7 @@ internal sealed class LookupWindow : Window
 
     // MARK: Word
 
-    private UIElement WordHeader(WordCard card)
+    private StackPanel WordHeader(WordCard card)
     {
         var col = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
         var row = new DockPanel { LastChildFill = false };
@@ -170,7 +170,7 @@ internal sealed class LookupWindow : Window
 
             if (lx.Base is { } word)
             {
-                var save = SaveButton(word, lx.Surface, lx.Tr.FirstOrDefault(), s.Text, 16);
+                var save = SaveButton(word, lx.Surface, (lx.Tr.Count > 0 ? lx.Tr[0] : null), s.Text, 16);
                 Grid.SetColumn(save, 2);
                 row.Children.Add(save);
             }
@@ -180,7 +180,7 @@ internal sealed class LookupWindow : Window
 
     // MARK: Footer, save, explain
 
-    private UIElement Footer()
+    private DockPanel Footer()
     {
         var row = new DockPanel();
         var hint = Ui.Text("Ctrl+R speak · Ctrl+E explain · Ctrl+D save", 11, Ui.Tertiary, wrap: false);

@@ -140,7 +140,7 @@ internal static class Ui
         for (var li = 0; li < lines.Length; li++)
         {
             var line = lines[li].TrimStart('#', ' ');
-            if (line.StartsWith("- ") || line.StartsWith("* ")) line = "• " + line[2..];
+            if (line.StartsWith("- ", StringComparison.Ordinal) || line.StartsWith("* ", StringComparison.Ordinal)) line = "• " + line[2..];
             var parts = line.Split("**");
             for (var i = 0; i < parts.Length; i++)
             {

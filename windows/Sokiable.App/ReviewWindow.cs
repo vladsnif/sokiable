@@ -72,7 +72,7 @@ internal sealed class ReviewWindow : Window
                 if (_dictCard?.Ipa is { } ipa) root.Children.Add(Centered(Ui.Text(ipa, 14, Ui.Secondary)));
                 var main = _dictCard?.MainTranslation is { Length: > 0 } m ? m : card.Translation ?? "—";
                 root.Children.Add(Centered(Ui.Text(main, 19, weight: FontWeights.SemiBold)));
-                if (_dictCard?.Blocks.FirstOrDefault() is { } block)
+                if (_dictCard?.Blocks is [var block, ..])
                 {
                     var senses = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
                     senses.Children.Add(Ui.Text(block.Pos.ToUpperInvariant(), 11, Ui.Secondary, FontWeights.SemiBold));
@@ -105,7 +105,7 @@ internal sealed class ReviewWindow : Window
         Content = Ui.Chrome(root, PanelWidth);
     }
 
-    private UIElement Controls(ReviewCard card)
+    private StackPanel Controls(ReviewCard card)
     {
         var col = new StackPanel();
         if (!_revealed)
@@ -149,7 +149,7 @@ internal sealed class ReviewWindow : Window
         return col;
     }
 
-    private UIElement Done()
+    private StackPanel Done()
     {
         var col = new StackPanel { Margin = new Thickness(0, 90, 0, 0) };
         col.Children.Add(Centered(new TextBlock

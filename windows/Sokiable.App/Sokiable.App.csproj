@@ -15,6 +15,9 @@
     <ApplicationIcon>Sokiable.ico</ApplicationIcon>
     <Version>0.1.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- WFO0003: DPI awareness is declared in app.manifest on purpose (per-monitor v2); moving it to
+         ApplicationHighDpiMode would change runtime behavior and can only be checked on Windows. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- WPF and WinForms share type names (Application, Clipboard, Button…): no blanket usings. -->

@@ -208,7 +208,7 @@ internal sealed class AppHost : IDisposable
         catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "Couldn’t save the file"); }
     }
 
-    private void ShowMissingDictionary()
+    private static void ShowMissingDictionary()
     {
         var r = System.Windows.MessageBox.Show(
             $"Sokiable needs its dictionary file, dict.sqlite, in\n{Paths.Folder}\n\n" +

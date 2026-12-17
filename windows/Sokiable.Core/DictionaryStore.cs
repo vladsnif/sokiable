@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Sokiable.Core;
@@ -177,14 +178,14 @@ public sealed partial class DictionaryStore : IDisposable
             var loose = new List<string>();
             foreach (var t in _db.Rows(
                 "SELECT sense_id, word FROM translations WHERE entry_id=? AND lang=? ORDER BY id",
-                long.Parse(id), TargetLanguage))
+                long.Parse(id, CultureInfo.InvariantCulture), TargetLanguage))
             {
                 if (t[1] is not { } w) continue;
                 if (t[0] is { } sid) { if (!bySense.TryGetValue(sid, out var l)) bySense[sid] = l = []; l.Add(w); }
                 else if (!loose.Contains(w)) loose.Add(w);
             }
             var senses = _db.Rows("SELECT id, gloss, example FROM senses WHERE entry_id=? AND form_of IS NULL "
-                + "ORDER BY idx LIMIT 6", long.Parse(id))
+                + "ORDER BY idx LIMIT 6", long.Parse(id, CultureInfo.InvariantCulture))
                 .Select(s => new SenseInfo(s[1] ?? "", s[2], s[0] is { } k && bySense.TryGetValue(k, out var tr)
                     ? tr : []))
                 .ToList();
