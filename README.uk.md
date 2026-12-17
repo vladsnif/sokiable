@@ -44,7 +44,7 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 
 Не вимикай Gatekeeper чи SmartScreen загалом. Підпис офіційної збірки macOS: `codesign -dvv ~/Applications/Sokiable.app` має показати `Authority=Sokiable Self-Signed`.
 
-Відбиток SHA-256 сертифіката офіційних збірок: `FINGERPRINT-NOT-SET-YET` (сертифіката ще не створено; власник підставляє значення, яке друкує `scripts/make-signing-cert.sh`).
+Відбиток SHA-256 сертифіката офіційних збірок: `DE:EA:75:CA:44:AB:8D:FB:BF:03:EC:5A:9D:57:D3:1F:8B:A6:05:1B:CB:E8:7E:02:07:42:7F:EB:00:A6:08:CA`.
 
 ## Як користуватися
 

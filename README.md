@@ -123,9 +123,7 @@ openssl x509 -inform der -in /tmp/sokiable-cert-0 -noout -fingerprint -sha256
 
 Official certificate SHA-256 fingerprint:
 
-<!-- TODO(owner): replace the line below with the real fingerprint after creating the certificate:
-     run scripts/make-signing-cert.sh, copy the "SHA-256 fingerprint" it prints. -->
-`FINGERPRINT-NOT-SET-YET (the official certificate has not been created)`
+`DE:EA:75:CA:44:AB:8D:FB:BF:03:EC:5A:9D:57:D3:1F:8B:A6:05:1B:CB:E8:7E:02:07:42:7F:EB:00:A6:08:CA`
 
 ## Usage
 
