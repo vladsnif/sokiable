@@ -79,7 +79,12 @@ final class UserWords {
     var count: Int { Int(db.scalar("SELECT COUNT(DISTINCT word) FROM words") ?? "0") ?? 0 }
 
     func exportCSV(to url: URL) throws {
-        func esc(_ s: String?) -> String { "\"" + (s ?? "").replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
+        // A cell starting with = + - @ would run as a formula in Excel: the text comes from web pages.
+        func esc(_ s: String?) -> String {
+            var v = s ?? ""
+            if let f = v.unicodeScalars.first, "=+-@\t\r".unicodeScalars.contains(f) { v = "'" + v }
+            return "\"" + v.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        }
         var out = "word,surface,translation,context,source_app,created_at\n"
         for r in db.rows("SELECT word, surface, translation, context, source_app, created_at FROM words ORDER BY created_at") {
             out += r.map(esc).joined(separator: ",") + "\n"
@@ -152,7 +157,7 @@ enum Agent: String, CaseIterable {
             return (["-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
                      "--no-session-persistence", "--system-prompt", Explainer.systemPrompt], prompt)
         case .codex:
-            return (["exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "--color", "never",
+            return (["exec", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "--color", "never",
                      "--output-last-message", outputFile.path, "-"],
                     Explainer.systemPrompt + "\n\n" + prompt)
         case .copilot:

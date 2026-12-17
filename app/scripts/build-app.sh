@@ -27,10 +27,10 @@ cp Resources/AppIcon.icns "$DEST/Contents/Resources/AppIcon.icns"
 # is tied to the binary's hash instead, and every rebuild silently invalidates the permissions.
 IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')"
 if [[ -n "$IDENTITY" ]]; then
-  codesign --force --sign "$IDENTITY" --identifier local.sokiable.app "$DEST"
+  codesign --force --options runtime --sign "$IDENTITY" --identifier local.sokiable.app "$DEST"
   echo "Signed with: $IDENTITY"
 else
-  codesign --force --sign - --identifier local.sokiable.app "$DEST"
+  codesign --force --options runtime --sign - --identifier local.sokiable.app "$DEST"
   echo "WARNING: ad-hoc signature — macOS permissions will need re-granting after every rebuild" >&2
 fi
 
