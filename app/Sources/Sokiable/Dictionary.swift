@@ -49,6 +49,21 @@ enum LookupResult {
 
 // MARK: - Store
 
+/// Where dict.sqlite is: the user's own copy first, then the one bundled with the app.
+enum DictionaryLocation {
+    static let fileName = "dict.sqlite"
+
+    /// The first existing file; if none exists, the user folder path (for the error message).
+    static func resolve(
+        userFolder: URL, bundledFolder: URL?, exists: (String) -> Bool = FileManager.default.fileExists(atPath:)
+    ) -> URL {
+        let user = userFolder.appendingPathComponent(fileName)
+        if exists(user.path) { return user }
+        if let bundled = bundledFolder?.appendingPathComponent(fileName), exists(bundled.path) { return bundled }
+        return user
+    }
+}
+
 /// Offline English → `TargetLanguage.current` lookup over dict.sqlite (built by importer/build_dict.py).
 /// Same rules as importer/lookup.py, with NLTagger lemmas as an extra candidate.
 final class DictionaryStore {

@@ -3,7 +3,8 @@
 #   app/scripts/build-app.sh            # build + install
 #   app/scripts/build-app.sh --run      # ... and (re)launch
 #   app/scripts/build-app.sh --package <dir>   # only build and sign <dir>/Sokiable.app (CI, releases):
-#                                              # no install, no dictionary, the running app is left alone
+#                                              # no install, the running app is left alone
+#   SOKIABLE_BUNDLE_DICT=<dict.sqlite>         # put this dictionary inside the app (releases)
 set -euo pipefail
 HERE="${0:A:h}"
 APP_DIR="${HERE:h}"
@@ -32,6 +33,12 @@ mkdir -p "$DEST/Contents/MacOS" "$DEST/Contents/Resources"
 cp "$BIN" "$DEST/Contents/MacOS/Sokiable"
 cp Resources/Info.plist "$DEST/Contents/Info.plist"
 cp Resources/AppIcon.icns "$DEST/Contents/Resources/AppIcon.icns"
+# Releases ship the dictionary inside the app (the app prefers a user copy in Application Support).
+# It is signed with the bundle, so it cannot be swapped without breaking the signature.
+if [[ -n "${SOKIABLE_BUNDLE_DICT:-}" ]]; then
+  cp "$SOKIABLE_BUNDLE_DICT" "$DEST/Contents/Resources/dict.sqlite"
+  cp "$ROOT/DATA_LICENSE.md" "$DEST/Contents/Resources/DATA_LICENSE.md"
+fi
 # Sign with a fixed certificate when there is one: macOS then ties Accessibility / Screen Recording
 # to "this identifier + this certificate", so permissions survive rebuilds. An ad-hoc signature
 # is tied to the binary's hash instead, and every rebuild silently invalidates the permissions.
