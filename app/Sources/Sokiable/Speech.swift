@@ -12,7 +12,9 @@ final class Speaker: NSObject {
     private func voice(for lang: String) -> AVSpeechSynthesisVoice? {
         if let v = voices[lang] { return v }
         let preferredRegion = ["en": "en-US", "pt": "pt-PT", "de": "de-DE", "es": "es-ES", "fr": "fr-FR"][lang] ?? ""
-        let candidates = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(lang + "-") || $0.language == lang }
+        let candidates = AVSpeechSynthesisVoice.speechVoices().filter {
+            $0.language.hasPrefix(lang + "-") || $0.language == lang
+        }
         func rank(_ v: AVSpeechSynthesisVoice) -> (Int, Int) {
             let q: Int
             switch v.quality {

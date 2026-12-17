@@ -17,13 +17,16 @@ final class HotKeys {
     init() {
         HotKeys.shared = self
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
-            var hk = EventHotKeyID()
-            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
-                              nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
-            DispatchQueue.main.async { HotKeys.shared?.handlers[hk.id]?() }
-            return noErr
-        }, 1, &spec, nil, nil)
+        InstallEventHandler(
+            GetApplicationEventTarget(),
+            { _, event, _ in
+                var hk = EventHotKeyID()
+                GetEventParameter(
+                    event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                    nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
+                DispatchQueue.main.async { HotKeys.shared?.handlers[hk.id]?() }
+                return noErr
+            }, 1, &spec, nil, nil)
     }
 
     /// keyCode: kVK_ANSI_*; modifiers: Carbon masks (controlKey | optionKey …)
@@ -32,7 +35,9 @@ final class HotKeys {
         handlers[id] = handler
         var ref: EventHotKeyRef?
         let hkID = EventHotKeyID(signature: OSType(0x534F4B49 /* 'SOKI' */), id: id)
-        if RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hkID, GetApplicationEventTarget(), 0, &ref) == noErr, let ref {
+        if RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hkID, GetApplicationEventTarget(), 0, &ref) == noErr,
+            let ref
+        {
             refs.append(ref)
         } else {
             NSLog("Sokiable: hotkey %d is taken by another app", keyCode)
@@ -76,7 +81,8 @@ enum SelectionReader {
         // once the hotkey's own ⌃⌥ are up, or the app receives ⌃⌥⌘C and copies nothing.
         whenModifiersReleased { waited in
             viaCopy { text in
-                sokiableLog.notice("selection: ⌘C after \(waited, privacy: .public) ms, \(text?.count ?? -1, privacy: .public) chars")
+                sokiableLog.notice(
+                    "selection: ⌘C after \(waited, privacy: .public) ms, \(text?.count ?? -1, privacy: .public) chars")
                 completion(text)
             }
         }
@@ -106,9 +112,11 @@ enum SelectionReader {
         let system = AXUIElementCreateSystemWide()
         var focused: CFTypeRef?
         guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
-              let el = focused else { return nil }
+            let el = focused
+        else { return nil }
         var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(el as! AXUIElement, kAXSelectedTextAttribute as CFString, &value) == .success
+        guard
+            AXUIElementCopyAttributeValue(el as! AXUIElement, kAXSelectedTextAttribute as CFString, &value) == .success
         else { return nil }
         return value as? String
     }
@@ -133,7 +141,7 @@ enum SelectionReader {
         var tries = 0
         func poll() {
             tries += 1
-            if pb.changeCount != before || tries > 40 {   // up to 1 s: browsers can be slow to copy
+            if pb.changeCount != before || tries > 40 {  // up to 1 s: browsers can be slow to copy
                 // Taken before reading: a write that lands while we read is not ours to overwrite.
                 let copied = pb.changeCount
                 let text = copied != before ? pb.string(forType: .string) : nil
@@ -199,8 +207,10 @@ enum ImageText {
             if landed != before {
                 // Decoding a large image takes a moment; restore only if nothing else was copied meanwhile.
                 let img = NSImage(pasteboard: pb)
-                sokiableLog.notice("region: clipboard changed, image=\(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none", privacy: .public)")
-                if img != nil { restoreClipboard(expected: landed) }   // something else was copied → leave it alone
+                sokiableLog.notice(
+                    "region: clipboard changed, image=\(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none", privacy: .public)"
+                )
+                if img != nil { restoreClipboard(expected: landed) }  // something else was copied → leave it alone
                 completion(img)
             } else if Date() < deadline {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { poll(deadline: deadline) }
@@ -217,17 +227,18 @@ enum ImageText {
 
     static func recognize(cgImage: CGImage, completion: @escaping (String) -> Void) {
         let req = VNRecognizeTextRequest { req, _ in
-            let lines = (req.results as? [VNRecognizedTextObservation] ?? []).compactMap { $0.topCandidates(1).first?.string }
+            let lines = (req.results as? [VNRecognizedTextObservation] ?? []).compactMap {
+                $0.topCandidates(1).first?.string
+            }
             let text = lines.joined(separator: " ")
             sokiableLog.notice("ocr: \(lines.count, privacy: .public) lines, \(text.count, privacy: .public) chars")
             DispatchQueue.main.async { completion(text) }
         }
         req.recognitionLevel = .accurate
-        req.automaticallyDetectsLanguage = true   // German, Portuguese… not only English
+        req.automaticallyDetectsLanguage = true  // German, Portuguese… not only English
         req.usesLanguageCorrection = true
         DispatchQueue.global(qos: .userInitiated).async {
-            do { try VNImageRequestHandler(cgImage: cgImage).perform([req]) }
-            catch {
+            do { try VNImageRequestHandler(cgImage: cgImage).perform([req]) } catch {
                 sokiableLog.error("ocr failed: \(error.localizedDescription, privacy: .public)")
                 DispatchQueue.main.async { completion("") }
             }
@@ -251,13 +262,19 @@ final class ServiceProvider: NSObject {
     var onText: (String) -> Void = { _ in }
     var onImage: (NSImage) -> Void = { _ in }
 
-    @objc func lookupText(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+    @objc func lookupText(
+        _ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
         guard let s = pboard.string(forType: .string) else { return }
         onText(s)
     }
 
-    @objc func lookupImage(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
-        if let urls = pboard.readObjects(forClasses: [NSURL.self]) as? [URL], let u = urls.first, u.isFileURL, let img = NSImage(contentsOf: u) {
+    @objc func lookupImage(
+        _ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
+        if let urls = pboard.readObjects(forClasses: [NSURL.self]) as? [URL], let u = urls.first, u.isFileURL,
+            let img = NSImage(contentsOf: u)
+        {
             onImage(img)
         } else if let img = NSImage(pasteboard: pboard) {
             onImage(img)
@@ -278,7 +295,10 @@ enum KeyHint {
         label.textColor = .white
         label.sizeToFit()
         let size = NSSize(width: label.frame.width + 24, height: label.frame.height + 12)
-        let p = panel ?? NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let p =
+            panel
+            ?? NSPanel(
+                contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .popUpMenu
         p.isOpaque = false
         p.backgroundColor = .clear
@@ -293,7 +313,8 @@ enum KeyHint {
         bg.addSubview(label)
         p.contentView = bg
         let m = NSEvent.mouseLocation
-        p.setFrame(NSRect(x: m.x + 14, y: m.y - size.height - 14, width: size.width, height: size.height), display: true)
+        p.setFrame(
+            NSRect(x: m.x + 14, y: m.y - size.height - 14, width: size.width, height: size.height), display: true)
         p.orderFrontRegardless()
         panel = p
     }

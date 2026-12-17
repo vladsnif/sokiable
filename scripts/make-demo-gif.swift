@@ -42,8 +42,9 @@ struct Frame {
 func draw(_ f: Frame) -> CGImage {
     let img = NSImage(size: NSSize(width: W, height: H), flipped: true) { _ in
         // Desktop
-        NSGradient(starting: NSColor(calibratedRed: 0.80, green: 0.85, blue: 0.95, alpha: 1),
-                   ending: NSColor(calibratedRed: 0.93, green: 0.88, blue: 0.95, alpha: 1))!
+        NSGradient(
+            starting: NSColor(calibratedRed: 0.80, green: 0.85, blue: 0.95, alpha: 1),
+            ending: NSColor(calibratedRed: 0.93, green: 0.88, blue: 0.95, alpha: 1))!
             .draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: 90)
 
         // Editor window
@@ -59,22 +60,29 @@ func draw(_ f: Frame) -> CGImage {
         NSGraphicsContext.restoreGraphicsState()
         for (i, c) in [NSColor.systemRed, .systemYellow, .systemGreen].enumerated() {
             c.withAlphaComponent(0.85).setFill()
-            NSBezierPath(ovalIn: NSRect(x: win.minX + 22 + CGFloat(i) * 26, y: win.minY + 20, width: 16, height: 16)).fill()
+            NSBezierPath(ovalIn: NSRect(x: win.minX + 22 + CGFloat(i) * 26, y: win.minY + 20, width: 16, height: 16))
+                .fill()
         }
-        ("Release notes" as NSString).draw(at: NSPoint(x: win.midX - 70, y: win.minY + 14),
-            withAttributes: [.font: NSFont.systemFont(ofSize: 20, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor])
+        ("Release notes" as NSString).draw(
+            at: NSPoint(x: win.midX - 70, y: win.minY + 14),
+            withAttributes: [
+                .font: NSFont.systemFont(ofSize: 20, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor,
+            ])
 
         // Selection
         if let l = f.line, !f.selected.isEmpty {
             let x = textX + width(f.from)
             NSColor.selectedTextBackgroundColor.withAlphaComponent(0.9).setFill()
-            NSBezierPath(roundedRect: NSRect(x: x - 2, y: lineY(l) - 4, width: width(f.selected) + 4, height: 44),
-                         xRadius: 4, yRadius: 4).fill()
+            NSBezierPath(
+                roundedRect: NSRect(x: x - 2, y: lineY(l) - 4, width: width(f.selected) + 4, height: 44),
+                xRadius: 4, yRadius: 4
+            ).fill()
         }
         // Text
         for (i, s) in lines.enumerated() {
-            (s as NSString).draw(at: NSPoint(x: textX, y: lineY(i)),
-                                 withAttributes: [.font: textFont, .foregroundColor: NSColor.black.withAlphaComponent(0.85)])
+            (s as NSString).draw(
+                at: NSPoint(x: textX, y: lineY(i)),
+                withAttributes: [.font: textFont, .foregroundColor: NSColor.black.withAlphaComponent(0.85)])
         }
 
         // Keys
@@ -86,9 +94,12 @@ func draw(_ f: Frame) -> CGImage {
                 let r = NSRect(x: (W - total) / 2 + CGFloat(i) * (capW + gap), y: H - 170, width: capW, height: 74)
                 NSColor.black.withAlphaComponent(0.78).setFill()
                 NSBezierPath(roundedRect: r, xRadius: 14, yRadius: 14).fill()
-                let a: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 38, weight: .medium), .foregroundColor: NSColor.white]
+                let a: [NSAttributedString.Key: Any] = [
+                    .font: NSFont.systemFont(ofSize: 38, weight: .medium), .foregroundColor: NSColor.white,
+                ]
                 let sz = (k as NSString).size(withAttributes: a)
-                (k as NSString).draw(at: NSPoint(x: r.midX - sz.width / 2, y: r.midY - sz.height / 2), withAttributes: a)
+                (k as NSString).draw(
+                    at: NSPoint(x: r.midX - sz.width / 2, y: r.midY - sz.height / 2), withAttributes: a)
             }
         }
 
@@ -133,13 +144,16 @@ func scene(line l: Int, target: String, panel: NSImage) -> [Frame] {
     return frames
 }
 
-let frames = scene(line: 1, target: "postpone", panel: wordPanel)
+let frames =
+    scene(line: 1, target: "postpone", panel: wordPanel)
     + scene(line: 2, target: lines[2], panel: sentencePanel)
 
 let dest = CGImageDestinationCreateWithURL(out as CFURL, UTType.gif.identifier as CFString, frames.count, nil)!
-CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+CGImageDestinationSetProperties(
+    dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
 for f in frames {
-    CGImageDestinationAddImage(dest, draw(f),
+    CGImageDestinationAddImage(
+        dest, draw(f),
         [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: f.delay]] as CFDictionary)
 }
 guard CGImageDestinationFinalize(dest) else { print("failed to write \(out.path)"); exit(1) }
