@@ -9,6 +9,7 @@ Tables
   translations(id, entry_id, sense_id, sense_hint, lang, word, tags)  -- lang: Wiktionary code (uk, de, cmn…)
   forms(form_lc, entry_id, tags)  -- inflected form -> entry ("went" -> go)
 """
+
 import argparse
 import gzip
 import json
@@ -17,13 +18,24 @@ import re
 import sqlite3
 import time
 
-SKIP_POS = {"name", "character", "symbol", "punct", "romanization", "prefix", "suffix",
-            "infix", "interfix", "circumfix", "affix"}
+SKIP_POS = {
+    "name",
+    "character",
+    "symbol",
+    "punct",
+    "romanization",
+    "prefix",
+    "suffix",
+    "infix",
+    "interfix",
+    "circumfix",
+    "affix",
+}
 SKIP_SENSE_TAGS = {"obsolete", "archaic", "rare"}  # keep dictionary lean for a learner
 SPELLING_OF = re.compile(r"\bspelling of ([A-Za-z][A-Za-z' -]*?)\.?$")
 # Translation languages kept by default: the most covered in English Wiktionary that
 # Apple Translation also supports. `--langs all` keeps every language (much bigger file).
-DEFAULT_LANGS = ("uk,de,es,fr,it,pt,pl,nl,sv,cs,tr,ru,cmn,ja,ko,ar,hi,el,ro,he,da,fi,hu,id,vi")
+DEFAULT_LANGS = "uk,de,es,fr,it,pt,pl,nl,sv,cs,tr,ru,cmn,ja,ko,ar,hi,el,ro,he,da,fi,hu,id,vi"
 MAX_SENSES = 12
 MAX_GLOSS = 400
 MAX_EXAMPLE = 300
@@ -31,8 +43,12 @@ MAX_EXAMPLE = 300
 SCHEMA = """
 PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
 CREATE TABLE entries(id INTEGER PRIMARY KEY, word TEXT, word_lc TEXT, pos TEXT, ipa TEXT, is_phrase INTEGER);
-CREATE TABLE senses(id INTEGER PRIMARY KEY, entry_id INTEGER, idx INTEGER, gloss TEXT, tags TEXT, example TEXT, form_of TEXT);
-CREATE TABLE translations(id INTEGER PRIMARY KEY, entry_id INTEGER, sense_id INTEGER, sense_hint TEXT, lang TEXT, word TEXT, tags TEXT);
+CREATE TABLE senses(
+    id INTEGER PRIMARY KEY, entry_id INTEGER, idx INTEGER, gloss TEXT, tags TEXT, example TEXT, form_of TEXT
+);
+CREATE TABLE translations(
+    id INTEGER PRIMARY KEY, entry_id INTEGER, sense_id INTEGER, sense_hint TEXT, lang TEXT, word TEXT, tags TEXT
+);
 CREATE TABLE forms(form_lc TEXT, entry_id INTEGER, tags TEXT);
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 """
@@ -47,8 +63,7 @@ CREATE INDEX ix_forms ON forms(form_lc);
 def best_example(examples: list):
     """A short, modern usage example: Wiktionary's own examples before book quotations,
     nothing with the long s (ſ) of 17th–18th-century prints, nothing over ~160 chars."""
-    ok = [x for x in examples
-          if x.get("text") and "ſ" not in x["text"] and len(x["text"]) <= 160]
+    ok = [x for x in examples if x.get("text") and "ſ" not in x["text"] and len(x["text"]) <= 160]
     ok.sort(key=lambda x: (x.get("type") == "quotation", len(x["text"]) > 100))
     return ok[0]["text"] if ok else None
 
@@ -84,12 +99,15 @@ def main(src: str, dst: str, langs: str) -> None:
     cur = db.cursor()
     n_in = n_entries = n_tr = 0
     t0 = time.time()
-    with gzip.open(src, "rt", encoding="utf-8") as f:
+    with gzip.open(src, "rt", encoding="utf-8", errors="replace") as f:
         for line in f:
             n_in += 1
             try:
                 e = json.loads(line)
             except json.JSONDecodeError:
+                continue
+            # A valid JSON line that is not an entry object, or has no headword, must not abort the build.
+            if not isinstance(e, dict) or not isinstance(e.get("word"), str) or not e["word"]:
                 continue
             if e.get("lang_code") != "en" or e.get("pos") in SKIP_POS:
                 continue
@@ -112,8 +130,10 @@ def main(src: str, dst: str, langs: str) -> None:
             if not kept and not any_tr:
                 continue
 
-            cur.execute("INSERT INTO entries(word, word_lc, pos, ipa, is_phrase) VALUES(?,?,?,?,?)",
-                        (word, word.lower(), e.get("pos"), first_ipa(e), int(" " in word.strip())))
+            cur.execute(
+                "INSERT INTO entries(word, word_lc, pos, ipa, is_phrase) VALUES(?,?,?,?,?)",
+                (word, word.lower(), e.get("pos"), first_ipa(e), int(" " in word.strip())),
+            )
             eid = cur.lastrowid
             n_entries += 1
 
@@ -125,22 +145,30 @@ def main(src: str, dst: str, langs: str) -> None:
                 if not fo_word:  # "British standard spelling of colorful." has no structured link
                     m = SPELLING_OF.search(gloss)
                     fo_word = m.group(1) if m else None
-                cur.execute("INSERT INTO senses(entry_id, idx, gloss, tags, example, form_of) VALUES(?,?,?,?,?,?)",
-                            (eid, i, gloss, ",".join(s.get("tags", [])) or None,
-                             ex[:MAX_EXAMPLE] if ex else None, fo_word))
+                cur.execute(
+                    "INSERT INTO senses(entry_id, idx, gloss, tags, example, form_of) VALUES(?,?,?,?,?,?)",
+                    (eid, i, gloss, ",".join(s.get("tags", [])) or None, ex[:MAX_EXAMPLE] if ex else None, fo_word),
+                )
                 sid = cur.lastrowid
                 for t in s.get("translations", []):
                     if lang := tr_lang(t):
-                        cur.execute("INSERT INTO translations(entry_id, sense_id, sense_hint, lang, word, tags) VALUES(?,?,?,?,?,?)",
-                                    (eid, sid, t.get("sense"), lang, t["word"], ",".join(t.get("tags", [])) or None))
+                        cur.execute(
+                            "INSERT INTO translations(entry_id, sense_id, sense_hint, lang, word, tags) "
+                            "VALUES(?,?,?,?,?,?)",
+                            (eid, sid, t.get("sense"), lang, t["word"], ",".join(t.get("tags", [])) or None),
+                        )
                         n_tr += 1
                 if fo_word:  # "went" (form of go) -> map form to lemma entry later via forms table
-                    cur.execute("INSERT INTO forms(form_lc, entry_id, tags) VALUES(?,?,?)",
-                                (word.lower(), eid, "form_of:" + fo_word))
+                    cur.execute(
+                        "INSERT INTO forms(form_lc, entry_id, tags) VALUES(?,?,?)",
+                        (word.lower(), eid, "form_of:" + fo_word),
+                    )
 
             for t in top:
-                cur.execute("INSERT INTO translations(entry_id, sense_id, sense_hint, lang, word, tags) VALUES(?,?,?,?,?,?)",
-                            (eid, None, t.get("sense"), tr_lang(t), t["word"], ",".join(t.get("tags", [])) or None))
+                cur.execute(
+                    "INSERT INTO translations(entry_id, sense_id, sense_hint, lang, word, tags) VALUES(?,?,?,?,?,?)",
+                    (eid, None, t.get("sense"), tr_lang(t), t["word"], ",".join(t.get("tags", [])) or None),
+                )
                 n_tr += 1
 
             for fm in e.get("forms", []):
@@ -148,11 +176,15 @@ def main(src: str, dst: str, langs: str) -> None:
                 ftags = fm.get("tags", [])
                 if not form or form == word or "table-tags" in ftags or "inflection-template" in ftags:
                     continue
-                cur.execute("INSERT INTO forms(form_lc, entry_id, tags) VALUES(?,?,?)",
-                            (form.lower(), eid, ",".join(ftags) or None))
+                cur.execute(
+                    "INSERT INTO forms(form_lc, entry_id, tags) VALUES(?,?,?)",
+                    (form.lower(), eid, ",".join(ftags) or None),
+                )
 
             if n_in % 100000 == 0:
-                print(f"{n_in:>9} read  {n_entries:>8} kept  {n_tr:>8} translations  {time.time()-t0:5.0f}s", flush=True)
+                print(
+                    f"{n_in:>9} read  {n_entries:>8} kept  {n_tr:>8} translations  {time.time()-t0:5.0f}s", flush=True
+                )
 
     print("indexing...", flush=True)
     db.executescript(INDEXES)

@@ -1,0 +1,20 @@
+[project]
+name = "sokiable-importer"
+version = "0.0.0"
+description = "Builds the Sokiable SQLite dictionary from the kaikki.org Wiktionary dump."
+# The code itself needs only 3.8 (walrus operator), but 3.8 is end-of-life, no longer available on
+# GitHub's ubuntu-latest, and 3.9 is the stock macOS Python, so 3.9 is the tested minimum.
+requires-python = ">=3.9"
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]  # pytest uses plain assert
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
