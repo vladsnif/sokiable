@@ -39,7 +39,8 @@ Romanian, Hebrew, Danish, Finnish, Hungarian, Indonesian and Vietnamese. Pick on
 - **Optional "Explain"** (⌘E) asks a local coding-agent CLI you already have:
   [Claude Code](https://docs.anthropic.com/en/docs/claude-code),
   [Codex](https://github.com/openai/codex) or
-  [GitHub Copilot CLI](https://github.com/github/copilot-cli). It runs with all tools disabled.
+  [GitHub Copilot CLI](https://github.com/github/copilot-cli). Each CLI runs with no tools, no MCP servers and
+  none of your own config. See [SECURITY.md](SECURITY.md).
 
 ## Requirements
 

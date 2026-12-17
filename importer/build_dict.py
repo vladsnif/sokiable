@@ -74,7 +74,7 @@ def first_ipa(e: dict):
     return None
 
 
-def main(src: str, dst: str, langs: str) -> None:
+def main(src: str, dst: str, langs: str, src_sha256: str = "") -> None:
     LANGS.update(() if langs == "all" else langs.split(","))
     tmp = dst + ".part"  # build next to the target, swap in only when complete
     if os.path.exists(tmp):
@@ -159,6 +159,8 @@ def main(src: str, dst: str, langs: str) -> None:
     db.execute("INSERT INTO meta VALUES('source','kaikki.org English Wiktionary (CC BY-SA 4.0)')")
     db.execute("INSERT INTO meta VALUES('built',?)", (time.strftime("%Y-%m-%d"),))
     db.execute("INSERT INTO meta VALUES('schema','2')")
+    if src_sha256:  # lets a build be compared with the exact dump it came from
+        db.execute("INSERT INTO meta VALUES('source_sha256',?)", (src_sha256,))
     langs = [r[0] for r in db.execute("SELECT DISTINCT lang FROM translations ORDER BY lang")]
     db.execute("INSERT INTO meta VALUES('langs',?)", (",".join(langs),))
     db.commit()
@@ -172,6 +174,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("src")
     ap.add_argument("dst")
+    ap.add_argument("--source-sha256", default="", help="SHA-256 of src, recorded in the meta table")
     ap.add_argument("--langs", default=DEFAULT_LANGS, help="comma-separated Wiktionary codes, or 'all'")
     a = ap.parse_args()
-    main(a.src, a.dst, a.langs)
+    main(a.src, a.dst, a.langs, a.source_sha256)

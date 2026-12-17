@@ -40,6 +40,23 @@ final class HotKeys {
     }
 }
 
+// MARK: - Clipboard restore
+
+/// Puts the user's clipboard back, but only if nobody wrote to it since `expectedChangeCount`.
+/// The restored items carry the nspasteboard.org markers so clipboard managers skip this write:
+/// they already hold the original content.
+func restorePasteboard(_ pb: NSPasteboard, _ saved: [NSPasteboardItem], expectedChangeCount: Int) {
+    guard pb.changeCount == expectedChangeCount else { return }
+    pb.clearContents()
+    guard !saved.isEmpty else { return }
+    for item in saved {
+        for marker in ["org.nspasteboard.TransientType", "org.nspasteboard.ConcealedType"] {
+            item.setData(Data(), forType: NSPasteboard.PasteboardType(marker))
+        }
+    }
+    pb.writeObjects(saved)
+}
+
 // MARK: - Reading the selection in any app
 
 enum SelectionReader {
@@ -119,8 +136,7 @@ enum SelectionReader {
             if pb.changeCount != before || tries > 40 {   // up to 1 s: browsers can be slow to copy
                 let text = pb.changeCount != before ? pb.string(forType: .string) : nil
                 if pb.changeCount != before {
-                    pb.clearContents()
-                    if !saved.isEmpty { pb.writeObjects(saved) }
+                    restorePasteboard(pb, saved, expectedChangeCount: pb.changeCount)
                 }
                 completion(text)
             } else {
@@ -148,8 +164,7 @@ enum ImageText {
         let before = pb.changeCount
 
         func restoreClipboard() {
-            pb.clearContents()
-            if !saved.isEmpty { pb.writeObjects(saved) }
+            restorePasteboard(pb, saved, expectedChangeCount: pb.changeCount)
         }
 
         // A newer press replaces an earlier capture still waiting (e.g. one cancelled with Esc),
