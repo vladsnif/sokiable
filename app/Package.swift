@@ -9,7 +9,8 @@ let package = Package(
             name: "Sokiable",
             path: "Sources/Sokiable",
             linkerSettings: [.linkedLibrary("sqlite3")]
-        )
+        ),
+        .testTarget(name: "SokiableTests", dependencies: ["Sokiable"], path: "Tests/SokiableTests")
     ],
     swiftLanguageModes: [.v5]
 )

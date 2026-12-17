@@ -80,13 +80,15 @@ final class UserWords {
 
     var count: Int { Int(db.scalar("SELECT COUNT(DISTINCT word) FROM words") ?? "0") ?? 0 }
 
+    /// A cell starting with = + - @ would run as a formula in Excel: the text comes from web pages.
+    static func csvCell(_ s: String?) -> String {
+        var v = s ?? ""
+        if let f = v.unicodeScalars.first, "=+-@\t\r".unicodeScalars.contains(f) { v = "'" + v }
+        return "\"" + v.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
     func exportCSV(to url: URL) throws {
-        // A cell starting with = + - @ would run as a formula in Excel: the text comes from web pages.
-        func esc(_ s: String?) -> String {
-            var v = s ?? ""
-            if let f = v.unicodeScalars.first, "=+-@\t\r".unicodeScalars.contains(f) { v = "'" + v }
-            return "\"" + v.replacingOccurrences(of: "\"", with: "\"\"") + "\""
-        }
+        let esc = Self.csvCell
         var out = "word,surface,translation,context,source_app,created_at\n"
         for r in db.rows("SELECT word, surface, translation, context, source_app, created_at FROM words ORDER BY created_at") {
             out += r.map(esc).joined(separator: ",") + "\n"
@@ -153,7 +155,7 @@ enum Agent: String, CaseIterable {
 
     /// Arguments + stdin. Every agent runs with no tools, no MCP and no project instructions,
     /// in a temp folder: the selected text can only ever be data to explain.
-    fileprivate func invocation(_ prompt: String, outputFile: URL) -> (args: [String], stdin: String?) {
+    func invocation(_ prompt: String, outputFile: URL) -> (args: [String], stdin: String?) {
         switch self {
         case .claude:
             return (["-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
@@ -212,9 +214,7 @@ enum Explainer {
         // the session history Copilot would keep of the selected text.
         var copilotHome: URL?
         if agent == .copilot {
-            let home = FileManager.default.temporaryDirectory.appendingPathComponent("sokiable-copilot-\(UUID().uuidString)")
-            try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true,
-                                                     attributes: [.posixPermissions: 0o700])
+            let home = makeCopilotHome()
             env["COPILOT_HOME"] = home.path
             copilotHome = home
         }
@@ -262,6 +262,14 @@ enum Explainer {
         }
         let firstLines = e.split(separator: "\n").prefix(4).joined(separator: "\n")
         return .failure(err("\(agent.title) exited with code \(p.terminationStatus).\n\(firstLines.prefix(400))"))
+    }
+
+    /// A fresh, empty, owner-only config folder for one Copilot run (the caller deletes it).
+    static func makeCopilotHome() -> URL {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("sokiable-copilot-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+        return home
     }
 
     private static func err(_ s: String) -> NSError {
