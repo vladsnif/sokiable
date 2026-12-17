@@ -6,27 +6,60 @@ Usage: python3 -I importer/lookup.py data/dict.sqlite "She gave up smoking after
 
 (The macOS app will use NLTagger for lemmas; here the dictionary's own forms table stands in.)
 """
+
 import re
 import sqlite3
 import sys
 
 TOKEN = re.compile(r"[A-Za-z]+(?:['’-][A-Za-z]+)*")
 MAX_NGRAM = 4
-STOP = {"a", "an", "the", "of", "to", "and", "or", "in", "on", "at", "is", "are", "was", "were",
-        "be", "i", "you", "he", "she", "it", "we", "they", "that", "this", "for", "with", "as", "by"}
+STOP = {
+    "a",
+    "an",
+    "the",
+    "of",
+    "to",
+    "and",
+    "or",
+    "in",
+    "on",
+    "at",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "i",
+    "you",
+    "he",
+    "she",
+    "it",
+    "we",
+    "they",
+    "that",
+    "this",
+    "for",
+    "with",
+    "as",
+    "by",
+}
 
 
 def lemmas(db, w):
     """Candidate base forms for a token: itself, then whatever the forms table maps it to."""
     out = [w]
     for (lemma,) in db.execute(
-            "SELECT DISTINCT e.word_lc FROM forms f JOIN entries e ON e.id=f.entry_id "
-            "WHERE f.form_lc=? AND (f.tags IS NULL OR f.tags NOT LIKE 'form_of:%')", (w,)):
+        "SELECT DISTINCT e.word_lc FROM forms f JOIN entries e ON e.id=f.entry_id "
+        "WHERE f.form_lc=? AND (f.tags IS NULL OR f.tags NOT LIKE 'form_of:%')",
+        (w,),
+    ):
         if lemma not in out:
             out.append(lemma)
     for (fo,) in db.execute(
-            "SELECT DISTINCT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id "
-            "WHERE e.word_lc=? AND s.form_of IS NOT NULL", (w,)):
+        "SELECT DISTINCT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id "
+        "WHERE e.word_lc=? AND s.form_of IS NOT NULL",
+        (w,),
+    ):
         if fo and fo.lower() not in out:
             out.append(fo.lower())
     return out
@@ -35,13 +68,18 @@ def lemmas(db, w):
 def uk_for(db, word_lc, limit=4):
     rows = db.execute(
         "SELECT e.pos, t.word FROM translations t JOIN entries e ON e.id=t.entry_id "
-        "WHERE e.word_lc=? AND t.lang='uk' GROUP BY e.pos, t.word ORDER BY MIN(t.id) LIMIT ?", (word_lc, limit)).fetchall()
+        "WHERE e.word_lc=? AND t.lang='uk' GROUP BY e.pos, t.word ORDER BY MIN(t.id) LIMIT ?",
+        (word_lc, limit),
+    ).fetchall()
     return rows
 
 
 def gloss_for(db, word_lc):
-    r = db.execute("SELECT e.pos, s.gloss FROM senses s JOIN entries e ON e.id=s.entry_id "
-                   "WHERE e.word_lc=? AND s.form_of IS NULL ORDER BY e.id, s.idx LIMIT 1", (word_lc,)).fetchone()
+    r = db.execute(
+        "SELECT e.pos, s.gloss FROM senses s JOIN entries e ON e.id=s.entry_id "
+        "WHERE e.word_lc=? AND s.form_of IS NULL ORDER BY e.id, s.idx LIMIT 1",
+        (word_lc,),
+    ).fetchone()
     return r
 
 
@@ -51,16 +89,25 @@ def has_entry(db, w):
 
 def is_real_word(db, w):
     """Has at least one sense that is not just 'form of X' / 'alternative of X'."""
-    return db.execute("SELECT 1 FROM senses s JOIN entries e ON e.id=s.entry_id "
-                      "WHERE e.word_lc=? AND s.form_of IS NULL LIMIT 1", (w,)).fetchone() is not None
+    return (
+        db.execute(
+            "SELECT 1 FROM senses s JOIN entries e ON e.id=s.entry_id "
+            "WHERE e.word_lc=? AND s.form_of IS NULL LIMIT 1",
+            (w,),
+        ).fetchone()
+        is not None
+    )
 
 
 def resolve(db, w):
     """Follow 'form of' links until we reach a real headword ("gave up" -> "give up")."""
     seen = {w}
     while not is_real_word(db, w):
-        r = db.execute("SELECT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id "
-                       "WHERE e.word_lc=? AND s.form_of IS NOT NULL LIMIT 1", (w,)).fetchone()
+        r = db.execute(
+            "SELECT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id "
+            "WHERE e.word_lc=? AND s.form_of IS NOT NULL LIMIT 1",
+            (w,),
+        ).fetchone()
         if not r or r[0].lower() in seen:
             break
         w = r[0].lower()
@@ -79,7 +126,7 @@ def analyze(db, sentence):
             # surface form last
             heads = lem[i][1:] + lem[i][:1]
             for head in heads:
-                cand = " ".join([head] + toks[i + 1:i + n])
+                cand = " ".join([head] + toks[i + 1 : i + n])
                 if has_entry(db, cand):
                     hit = (n, resolve(db, cand))
                     break
@@ -87,7 +134,7 @@ def analyze(db, sentence):
                 break
         if hit:
             n, cand = hit
-            items.append((" ".join(toks[i:i + n]), cand, True))
+            items.append((" ".join(toks[i : i + n]), cand, True))
             i += n
             continue
         items.append((toks[i], pick_base(db, toks[i]), False))
@@ -101,11 +148,15 @@ def pick_base(db, w):
     → whatever its 'form of' chain leads to."""
     if uk_for(db, w, 1):
         return w
-    genuine = sorted(inflection_lemmas(db, w)) + \
-              [l for (l, tags) in db.execute(
-                  "SELECT DISTINCT e.word_lc, f.tags FROM forms f JOIN entries e ON e.id=f.entry_id "
-                  "WHERE f.form_lc=? AND f.tags IS NOT NULL AND f.tags NOT LIKE 'form_of:%'", (w,))
-               if any(k in tags for k in INFLECTION_TAGS)]
+    genuine = sorted(inflection_lemmas(db, w)) + [
+        l
+        for (l, tags) in db.execute(
+            "SELECT DISTINCT e.word_lc, f.tags FROM forms f JOIN entries e ON e.id=f.entry_id "
+            "WHERE f.form_lc=? AND f.tags IS NOT NULL AND f.tags NOT LIKE 'form_of:%'",
+            (w,),
+        )
+        if any(k in tags for k in INFLECTION_TAGS)
+    ]
     for l in genuine:
         if uk_for(db, l, 1):
             return l
@@ -121,12 +172,13 @@ def inflection_lemmas(db, w):
     """Lemmas reachable through genuine inflection tags (past, plural, -ing…), not abbreviations."""
     rows = db.execute(
         "SELECT DISTINCT s.form_of, s.tags FROM senses s JOIN entries e ON e.id=s.entry_id "
-        "WHERE e.word_lc=? AND s.form_of IS NOT NULL", (w,)).fetchall()
+        "WHERE e.word_lc=? AND s.form_of IS NOT NULL",
+        (w,),
+    ).fetchall()
     return {fo.lower() for fo, tags in rows if fo and tags and any(k in tags for k in INFLECTION_TAGS)}
 
 
-INFLECTION_TAGS = ("past", "plural", "participle", "present", "third-person", "comparative",
-                   "superlative", "gerund")
+INFLECTION_TAGS = ("past", "plural", "participle", "present", "third-person", "comparative", "superlative", "gerund")
 
 
 def show(db, sentence):

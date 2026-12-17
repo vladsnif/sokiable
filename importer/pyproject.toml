@@ -1,0 +1,19 @@
+[project]
+name = "sokiable-importer"
+version = "0.0.0"
+description = "Builds the Sokiable SQLite dictionary from the kaikki.org Wiktionary dump."
+# The code uses the walrus operator (3.8); nothing newer than that.
+requires-python = ">=3.8"
+
+[tool.ruff]
+line-length = 120
+target-version = "py38"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]  # pytest uses plain assert
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
