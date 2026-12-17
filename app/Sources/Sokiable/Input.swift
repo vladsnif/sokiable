@@ -134,9 +134,11 @@ enum SelectionReader {
         func poll() {
             tries += 1
             if pb.changeCount != before || tries > 40 {   // up to 1 s: browsers can be slow to copy
-                let text = pb.changeCount != before ? pb.string(forType: .string) : nil
-                if pb.changeCount != before {
-                    restorePasteboard(pb, saved, expectedChangeCount: pb.changeCount)
+                // Taken before reading: a write that lands while we read is not ours to overwrite.
+                let copied = pb.changeCount
+                let text = copied != before ? pb.string(forType: .string) : nil
+                if copied != before {
+                    restorePasteboard(pb, saved, expectedChangeCount: copied)
                 }
                 completion(text)
             } else {
@@ -163,8 +165,8 @@ enum ImageText {
         }
         let before = pb.changeCount
 
-        func restoreClipboard() {
-            restorePasteboard(pb, saved, expectedChangeCount: pb.changeCount)
+        func restoreClipboard(expected: Int) {
+            restorePasteboard(pb, saved, expectedChangeCount: expected)
         }
 
         // A newer press replaces an earlier capture still waiting (e.g. one cancelled with Esc),
@@ -193,10 +195,12 @@ enum ImageText {
         // Wait for the screenshot to land on the clipboard (Esc in the system UI → nothing arrives).
         func poll(deadline: Date) {
             guard mine == generation else { return }
-            if pb.changeCount != before {
+            let landed = pb.changeCount
+            if landed != before {
+                // Decoding a large image takes a moment; restore only if nothing else was copied meanwhile.
                 let img = NSImage(pasteboard: pb)
                 sokiableLog.notice("region: clipboard changed, image=\(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none", privacy: .public)")
-                if img != nil { restoreClipboard() }   // something else was copied → leave it alone
+                if img != nil { restoreClipboard(expected: landed) }   // something else was copied → leave it alone
                 completion(img)
             } else if Date() < deadline {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { poll(deadline: deadline) }
