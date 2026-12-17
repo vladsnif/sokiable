@@ -7,6 +7,8 @@ final class UserWords {
 
     init(path: String) throws {
         db = try SQLiteDB(path: path, readOnly: false)
+        // Saved sentences come from whatever the user was reading: keep the file to this user.
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
         db.exec("""
         CREATE TABLE IF NOT EXISTS words(
           id INTEGER PRIMARY KEY,
@@ -79,7 +81,12 @@ final class UserWords {
     var count: Int { Int(db.scalar("SELECT COUNT(DISTINCT word) FROM words") ?? "0") ?? 0 }
 
     func exportCSV(to url: URL) throws {
-        func esc(_ s: String?) -> String { "\"" + (s ?? "").replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
+        // A cell starting with = + - @ would run as a formula in Excel: the text comes from web pages.
+        func esc(_ s: String?) -> String {
+            var v = s ?? ""
+            if let f = v.unicodeScalars.first, "=+-@\t\r".unicodeScalars.contains(f) { v = "'" + v }
+            return "\"" + v.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        }
         var out = "word,surface,translation,context,source_app,created_at\n"
         for r in db.rows("SELECT word, surface, translation, context, source_app, created_at FROM words ORDER BY created_at") {
             out += r.map(esc).joined(separator: ",") + "\n"
@@ -152,12 +159,14 @@ enum Agent: String, CaseIterable {
             return (["-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
                      "--no-session-persistence", "--system-prompt", Explainer.systemPrompt], prompt)
         case .codex:
-            return (["exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "--color", "never",
+            return (["exec", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "--color", "never",
                      "--output-last-message", outputFile.path, "-"],
                     Explainer.systemPrompt + "\n\n" + prompt)
         case .copilot:
-            return (["-p", Explainer.systemPrompt + "\n\n" + prompt, "-s", "--no-color",
-                     "--available-tools", "", "--disable-builtin-mcps", "--no-custom-instructions"], nil)
+            // The prompt goes through stdin, so the selected text never shows up in `ps`.
+            return (["-s", "--no-color", "--available-tools", "", "--disable-builtin-mcps",
+                     "--no-custom-instructions", "--no-ask-user"],
+                    Explainer.systemPrompt + "\n\n" + prompt)
         }
     }
 }
@@ -197,6 +206,19 @@ enum Explainer {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = Agent.loginPath
         env["NO_COLOR"] = "1"
+        // Copilot has no flag to skip the user's MCP servers, plugins, skills and hooks, and it
+        // starts them all even when the model gets no tools. An empty config folder per run does
+        // skip them (the sign-in lives in the Keychain), and deleting it afterwards also removes
+        // the session history Copilot would keep of the selected text.
+        var copilotHome: URL?
+        if agent == .copilot {
+            let home = FileManager.default.temporaryDirectory.appendingPathComponent("sokiable-copilot-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true,
+                                                     attributes: [.posixPermissions: 0o700])
+            env["COPILOT_HOME"] = home.path
+            copilotHome = home
+        }
+        defer { if let copilotHome { try? FileManager.default.removeItem(at: copilotHome) } }
         p.environment = env
         let input = Pipe(), output = Pipe(), errPipe = Pipe()
         p.standardInput = input

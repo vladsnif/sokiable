@@ -75,7 +75,7 @@ public static class Explainer
         string[] args = agent switch
         {
             Agent.Claude => ["-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence"],
-            Agent.Codex => ["exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "--color", "never", "--output-last-message", outFile, "-"],
+            Agent.Codex => ["exec", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "--color", "never", "--output-last-message", outFile, "-"],
             _ => throw new InvalidOperationException(),
         };
         foreach (var a in args) psi.ArgumentList.Add(a);

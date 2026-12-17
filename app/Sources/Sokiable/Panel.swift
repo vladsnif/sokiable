@@ -404,11 +404,20 @@ struct SentenceView: View {
 
 struct ExplanationView: View {
     @ObservedObject var model: LookupModel
+
+    /// Inline markdown without clickable links: the answer is shaped by text from any web page,
+    /// so a link in it could point anywhere and carry anything in its URL.
+    static func render(_ markdown: String) -> AttributedString {
+        guard var attr = try? AttributedString(markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+        else { return AttributedString(markdown) }
+        for run in attr.runs where run.link != nil { attr[run.range].link = nil }
+        return attr
+    }
     var body: some View {
         if model.explaining {
             HStack { ProgressView().controlSize(.small); Text("\(model.explainingAgent.shortTitle) is explaining…").foregroundStyle(.secondary) }
         } else if let e = model.explanation {
-            let attr = (try? AttributedString(markdown: e, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(e)
+            let attr = Self.render(e)
             Text(attr)
                 .textSelection(.enabled)
                 .padding(8)

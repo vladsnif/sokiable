@@ -75,7 +75,13 @@ public sealed class UserWords : IDisposable
 
     public void ExportCsv(string path)
     {
-        static string Esc(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
+        // A cell starting with = + - @ would run as a formula in Excel: the text comes from web pages.
+        static string Esc(string? s)
+        {
+            var v = s ?? "";
+            if (v.Length > 0 && "=+-@\t\r".Contains(v[0])) v = "'" + v;
+            return "\"" + v.Replace("\"", "\"\"") + "\"";
+        }
         var sb = new StringBuilder("word,surface,translation,context,source_app,created_at\n");
         foreach (var r in _db.Rows("SELECT word, surface, translation, context, source_app, created_at FROM words ORDER BY created_at"))
             sb.Append(string.Join(',', r.Select(Esc))).Append('\n');
