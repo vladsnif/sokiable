@@ -12,7 +12,8 @@ enum Fixture {
         let db = try SQLiteDB(path: path, readOnly: false)
         db.exec(
             """
-            CREATE TABLE entries(id INTEGER PRIMARY KEY, word TEXT, word_lc TEXT, pos TEXT, ipa TEXT, is_phrase INTEGER);
+            CREATE TABLE entries(id INTEGER PRIMARY KEY, word TEXT, word_lc TEXT, pos TEXT, ipa TEXT, is_phrase \
+            INTEGER);
             CREATE TABLE senses(id INTEGER PRIMARY KEY, entry_id INTEGER, idx INTEGER, gloss TEXT, tags TEXT,
                                 example TEXT, form_of TEXT);
             CREATE TABLE translations(id INTEGER PRIMARY KEY, entry_id INTEGER, sense_id INTEGER, sense_hint TEXT,

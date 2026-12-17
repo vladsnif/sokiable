@@ -171,7 +171,10 @@ final class DictionaryStore {
         func add(_ s: String?) { if let s, s != t.surface, !out.contains(s) { out.append(s) } }
         if let l = t.nlLemma, hasEntry(l) { add(l) }
         for r in db.rows(
-            "SELECT DISTINCT s.form_of, s.tags FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NOT NULL",
+            """
+            SELECT DISTINCT s.form_of, s.tags FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND \
+            s.form_of IS NOT NULL
+            """,
             [t.surface])
         {
             if let fo = r[0], let tags = r[1], Self.inflectionTags.contains(where: tags.contains) {
@@ -179,7 +182,10 @@ final class DictionaryStore {
             }
         }
         for r in db.rows(
-            "SELECT DISTINCT e.word_lc, f.tags FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.form_lc=? AND f.tags IS NOT NULL AND f.tags NOT LIKE 'form_of:%'",
+            """
+            SELECT DISTINCT e.word_lc, f.tags FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.form_lc=? AND \
+            f.tags IS NOT NULL AND f.tags NOT LIKE 'form_of:%'
+            """,
             [t.surface])
         {
             if let tags = r[1], Self.inflectionTags.contains(where: tags.contains) { add(r[0]) }
@@ -205,7 +211,10 @@ final class DictionaryStore {
         var seen: Set<String> = [w]
         while !isRealWord(w),
             let next = db.scalar(
-                "SELECT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NOT NULL LIMIT 1",
+                """
+                SELECT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS \
+                NOT NULL LIMIT 1
+                """,
                 [w])?.lowercased(),
             !seen.contains(next)
         {
@@ -238,11 +247,17 @@ final class DictionaryStore {
             return Lexeme(surface: surface, base: nil, isPhrase: isPhrase, pos: nil, tr: [], gloss: nil)
         }
         let tr = db.rows(
-            "SELECT t.word FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? GROUP BY t.word ORDER BY MIN(t.id) LIMIT 4",
+            """
+            SELECT t.word FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? GROUP \
+            BY t.word ORDER BY MIN(t.id) LIMIT 4
+            """,
             [base, TargetLanguage.current]
         ).compactMap { $0[0] }
         let g = db.rows(
-            "SELECT e.pos, s.gloss FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NULL ORDER BY (SELECT COUNT(*) FROM translations t WHERE t.entry_id=e.id) DESC, e.id, s.idx LIMIT 1",
+            """
+            SELECT e.pos, s.gloss FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS \
+            NULL ORDER BY (SELECT COUNT(*) FROM translations t WHERE t.entry_id=e.id) DESC, e.id, s.idx LIMIT 1
+            """,
             [base]
         ).first
         return Lexeme(surface: surface, base: base, isPhrase: isPhrase, pos: g?[0], tr: tr, gloss: g?[1])
@@ -251,7 +266,10 @@ final class DictionaryStore {
     func wordCard(surface: String, headword: String) -> WordCard {
         var blocks: [PosBlock] = []
         let entries = db.rows(
-            "SELECT id, pos, ipa, (SELECT COUNT(*) FROM translations t WHERE t.entry_id=entries.id) AS n FROM entries WHERE word_lc=? ORDER BY n DESC, id",
+            """
+            SELECT id, pos, ipa, (SELECT COUNT(*) FROM translations t WHERE t.entry_id=entries.id) AS n FROM entries \
+            WHERE word_lc=? ORDER BY n DESC, id
+            """,
             [headword])
         for e in entries {
             guard let id = e[0].flatMap(Int.init) else { continue }

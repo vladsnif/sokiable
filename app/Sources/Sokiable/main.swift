@@ -33,7 +33,10 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--lookup" {
             print("SENTENCE")
             for l in items {
                 print(
-                    "  \(l.isPhrase ? "★" : " ") \(l.surface) → \(l.base ?? "—") [\(l.pos ?? "?")] \(l.tr.joined(separator: ", "))"
+                    """
+                      \(l.isPhrase ? "★" : " ") \(l.surface) → \(l.base ?? "—") [\(l.pos ?? "?")] \
+                    \(l.tr.joined(separator: ", "))
+                    """
                 )
             }
         case .foreign(_, let lang): print("FOREIGN \(lang)")
@@ -100,7 +103,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do { store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path) } catch {
             alert(
                 "Dictionary not found",
-                "Put dict.sqlite into \(supportDir.path) (scripts/build-app.sh does this).\n\n\(error.localizedDescription)"
+                """
+                Put dict.sqlite into \(supportDir.path) (scripts/build-app.sh does \
+                this).\n\n\(error.localizedDescription)
+                """
             )
         }
         words = try? UserWords(path: supportDir.appendingPathComponent("user.sqlite").path)
@@ -273,7 +279,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             alert(
                 "Couldn’t change Launch at Login",
-                "\(error.localizedDescription)\n\nYou can add Sokiable manually: System Settings → General → Login Items."
+                """
+                \(error.localizedDescription)\n\nYou can add Sokiable manually: System Settings → General → Login \
+                Items.
+                """
             )
         }
         if SMAppService.mainApp.status == .requiresApproval {
@@ -322,7 +331,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let a = NSAlert()
         a.messageText = "Sokiable needs Accessibility access"
         a.informativeText =
-            "Turn on Sokiable in System Settings → Privacy & Security → Accessibility. Without it Sokiable can’t read the text you select in other apps.\n\nIf Sokiable is already on there but doesn’t work (this can happen after a rebuild), turn it off and on again."
+            """
+            Turn on Sokiable in System Settings → Privacy & Security → Accessibility. \
+            Without it Sokiable can’t read the text you select in other apps.\n\n\
+            If Sokiable is already on there but doesn’t work (this can happen after a rebuild), \
+            turn it off and on again.
+            """
         a.addButton(withTitle: "Open System Settings")
         a.addButton(withTitle: "Later")
         if a.runModal() == .alertFirstButtonReturn {

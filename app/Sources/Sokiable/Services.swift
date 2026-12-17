@@ -55,7 +55,8 @@ final class UserWords {
         db.rows(
             """
             SELECT w.word, MAX(w.surface), MAX(w.translation),
-                   (SELECT context FROM words c WHERE c.word = w.word AND c.context IS NOT NULL ORDER BY c.created_at DESC LIMIT 1),
+                   (SELECT context FROM words c WHERE c.word = w.word AND c.context IS NOT NULL ORDER BY c.created_at \
+            DESC LIMIT 1),
                    r.interval, r.ease, r.reps, r.lapses
             FROM words w LEFT JOIN reviews r ON r.word = w.word
             WHERE r.due IS NULL OR r.due <= ?
@@ -224,7 +225,9 @@ enum Explainer {
         guard let exe = agent.executable() else {
             return .failure(
                 err(
-                    "Can’t find `\(agent.rawValue)`. Install \(agent.title) or pick another agent in the Sokiable menu."
+                    """
+                    Can’t find `\(agent.rawValue)`. Install \(agent.title) or pick another agent in the Sokiable menu.
+                    """
                 ))
         }
         let outFile = FileManager.default.temporaryDirectory.appendingPathComponent("sokiable-\(UUID().uuidString).txt")

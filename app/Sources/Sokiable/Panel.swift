@@ -501,7 +501,10 @@ final class PanelController {
         panel.makeKey()
         installOutsideClickMonitor()
         sokiableLog.notice(
-            "panel: shown=\(self.panel.isVisible, privacy: .public) frame=\(NSStringFromRect(self.panel.frame), privacy: .public)"
+            """
+            panel: shown=\(self.panel.isVisible, privacy: .public) \
+            frame=\(NSStringFromRect(self.panel.frame), privacy: .public)
+            """
         )
     }
 

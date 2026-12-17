@@ -82,7 +82,9 @@ enum SelectionReader {
         whenModifiersReleased { waited in
             viaCopy { text in
                 sokiableLog.notice(
-                    "selection: ⌘C after \(waited, privacy: .public) ms, \(text?.count ?? -1, privacy: .public) chars")
+                    """
+                    selection: ⌘C after \(waited, privacy: .public) ms, \(text?.count ?? -1, privacy: .public) chars
+                    """)
                 completion(text)
             }
         }
@@ -208,7 +210,10 @@ enum ImageText {
                 // Decoding a large image takes a moment; restore only if nothing else was copied meanwhile.
                 let img = NSImage(pasteboard: pb)
                 sokiableLog.notice(
-                    "region: clipboard changed, image=\(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none", privacy: .public)"
+                    """
+                    region: clipboard changed, \
+                    image=\(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none", privacy: .public)
+                    """
                 )
                 if img != nil { restoreClipboard(expected: landed) }  // something else was copied → leave it alone
                 completion(img)
