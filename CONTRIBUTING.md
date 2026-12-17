@@ -19,11 +19,9 @@ dotnet publish windows/Sokiable.App -c Release -r win-x64 --self-contained -p:Pu
 
 ## Checks before a PR
 
-Run what applies to your change and list the commands and results in the PR:
-
-- `cd app && swift build -c release && swift test`
-- `dotnet format windows/Sokiable.sln --verify-no-changes` and `dotnet test windows/Sokiable.Core.Tests`
-- `scripts/check.sh`, if it exists on your branch (it runs the linters and tests together)
+Run `scripts/check.sh` (all linters, builds and tests; `--fast` runs only the linters) and list
+the result in the PR. It skips a part whose toolchain is missing and says so. To run it before
+every commit: `git config core.hooksPath .githooks`.
 
 If you could not run something (for example there is no `dotnet` on your machine), say so plainly.
 
