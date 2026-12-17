@@ -41,20 +41,14 @@ jobs:
             echo "app/Tests does not exist yet, skipping"
           fi
 
-      # build-app.sh installs into $HOME/Applications and refuses to finish without a dictionary,
-      # so run it with a throwaway HOME and an empty placeholder dictionary (data/ is gitignored).
+      # --package builds and signs without installing and without a dictionary.
       # No signing certificate exists on the runner, so it falls back to the ad-hoc signature.
       - name: Package the .app
-        env:
-          REAL_HOME: ${{ runner.temp }}/home
-        run: |
-          mkdir -p "$REAL_HOME" data
-          touch data/dict.sqlite
-          HOME="$REAL_HOME" app/scripts/build-app.sh
+        run: app/scripts/build-app.sh --package "${{ runner.temp }}/pkg"
 
       - name: Check hardened runtime
         run: |
-          APP="${{ runner.temp }}/home/Applications/Sokiable.app"
+          APP="${{ runner.temp }}/pkg/Sokiable.app"
           out="$(codesign -dv "$APP" 2>&1)"
           echo "$out"
           echo "$out" | grep -q "runtime"

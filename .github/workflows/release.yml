@@ -39,23 +39,23 @@ jobs:
           security unlock-keychain -p "$KC_PASS" "$KC"
           security import "$RUNNER_TEMP/cert.p12" -k "$KC" -f pkcs12 -P "$CERT_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" "$KC" >/dev/null
+          # codesign looks up the private key through the keychain search list, not only --keychain.
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -p codesigning "$KC"
           rm -f "$RUNNER_TEMP/cert.p12"
           # SOKIABLE_KEYCHAIN makes build-app.sh look in, and sign from, this keychain only.
           echo "SOKIABLE_KEYCHAIN=$KC" >> "$GITHUB_ENV"
           echo "signed=cert" >> "$GITHUB_OUTPUT"
 
-      # build-app.sh installs into $HOME/Applications and wants a dictionary, so run it with a
-      # throwaway HOME and an empty placeholder dictionary. The dictionary is never shipped:
-      # it is built on the user's machine (see DATA_LICENSE.md).
+      # --package builds and signs without installing and without a dictionary (the dictionary is
+      # never shipped: it is built on the user's machine, see DATA_LICENSE.md). Do not override
+      # HOME here: codesign then cannot reach the private key in the temporary keychain.
       - name: Build and sign the .app
-        run: |
-          mkdir -p "$RUNNER_TEMP/home" data
-          touch data/dict.sqlite
-          HOME="$RUNNER_TEMP/home" app/scripts/build-app.sh
+        run: app/scripts/build-app.sh --package "$RUNNER_TEMP/pkg"
 
       - name: Check signature and hardened runtime
         run: |
-          APP="$RUNNER_TEMP/home/Applications/Sokiable.app"
+          APP="$RUNNER_TEMP/pkg/Sokiable.app"
           codesign --verify --strict --verbose=2 "$APP"
           out="$(codesign -dvv "$APP" 2>&1)"
           echo "$out"
@@ -68,7 +68,7 @@ jobs:
       - name: Zip
         run: |
           mkdir -p dist
-          ditto -c -k --keepParent "$RUNNER_TEMP/home/Applications/Sokiable.app" "dist/Sokiable-macos-${REL_VERSION}.zip"
+          ditto -c -k --keepParent "$RUNNER_TEMP/pkg/Sokiable.app" "dist/Sokiable-macos-${REL_VERSION}.zip"
 
       - name: Delete the temporary keychain
         if: always()
