@@ -1,0 +1,57 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/macos.yml"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/macos.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: app/.build
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('app/Package.swift', 'app/Package.resolved') }}
+          restore-keys: swiftpm-${{ runner.os }}-
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build (release)
+        working-directory: app
+        run: swift build -c release
+
+      - name: Test
+        run: |
+          if [ -d app/Tests ]; then
+            cd app && swift test
+          else
+            echo "app/Tests does not exist yet, skipping"
+          fi
+
+      # build-app.sh installs into $HOME/Applications and refuses to finish without a dictionary,
+      # so run it with a throwaway HOME and an empty placeholder dictionary (data/ is gitignored).
+      # No signing certificate exists on the runner, so it falls back to the ad-hoc signature.
+      - name: Package the .app
+        env:
+          REAL_HOME: ${{ runner.temp }}/home
+        run: |
+          mkdir -p "$REAL_HOME" data
+          touch data/dict.sqlite
+          HOME="$REAL_HOME" app/scripts/build-app.sh
+
+      - name: Check hardened runtime
+        run: |
+          APP="${{ runner.temp }}/home/Applications/Sokiable.app"
+          out="$(codesign -dv "$APP" 2>&1)"
+          echo "$out"
+          echo "$out" | grep -q "runtime"
