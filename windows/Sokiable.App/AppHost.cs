@@ -88,11 +88,8 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    /// Same cap as the macOS app: a huge selection is never analysed or sent to an agent whole.
-    private const int MaxText = 2000;
-
     private async Task Lookup(string text, string? app, string? note) =>
-        Show(await Store!.LookupAsync(text.Length > MaxText ? text[..MaxText] : text), note, app);
+        Show(await Store!.LookupAsync(TextLimit.Truncate(text)), note, app);
 
     private void Show(LookupResult r, string? note, string? app)
     {

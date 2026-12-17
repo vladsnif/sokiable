@@ -54,6 +54,17 @@ public static class Explainer
         return null;
     }
 
+    /// Command-line arguments for the agent CLI. Fixed strings only (see the class comment): the prompt
+    /// and the selected text must never appear here. <paramref name="outFile"/> is a path we generate.
+    internal static string[] Arguments(Agent agent, string outFile) => agent switch
+    {
+        Agent.Claude => ["-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+            "--no-session-persistence"],
+        Agent.Codex => ["exec", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--ephemeral",
+            "--sandbox", "read-only", "--color", "never", "--output-last-message", outFile, "-"],
+        _ => throw new InvalidOperationException($"{Title(agent)} is not run through arguments."),
+    };
+
     public static async Task<string> ExplainAsync(Agent agent, string request, string targetLanguage,
         CancellationToken ct = default)
     {
@@ -77,15 +88,7 @@ public static class Explainer
             StandardErrorEncoding = Encoding.UTF8,
         };
         psi.Environment["NO_COLOR"] = "1";
-        string[] args = agent switch
-        {
-            Agent.Claude => ["-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-                "--no-session-persistence"],
-            Agent.Codex => ["exec", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--ephemeral",
-                "--sandbox", "read-only", "--color", "never", "--output-last-message", outFile, "-"],
-            _ => throw new InvalidOperationException(),
-        };
-        foreach (var a in args) psi.ArgumentList.Add(a);
+        foreach (var a in Arguments(agent, outFile)) psi.ArgumentList.Add(a);
 
         using var p = Process.Start(psi) ?? throw new InvalidOperationException($"Couldn’t start {Title(agent)}.");
         await p.StandardInput.WriteAsync(SystemPrompt(targetLanguage) + "\n\n" + request);
