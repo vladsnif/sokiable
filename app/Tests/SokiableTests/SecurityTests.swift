@@ -4,8 +4,9 @@ import XCTest
 final class CSVTests: XCTestCase {
     func testFormulaPrefixesAreNeutralised() {
         for lead in ["=", "+", "-", "@", "\t", "\r"] {
-            XCTAssertEqual(UserWords.csvCell(lead + "SUM(A1)"), "\"'" + lead + "SUM(A1)\"",
-                           "prefix \(lead.debugDescription)")
+            XCTAssertEqual(
+                UserWords.csvCell(lead + "SUM(A1)"), "\"'" + lead + "SUM(A1)\"",
+                "prefix \(lead.debugDescription)")
         }
     }
 
@@ -98,8 +99,9 @@ final class AgentInvocationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: home) }
         let attrs = try FileManager.default.attributesOfItem(atPath: home.path)
         XCTAssertEqual((attrs[.posixPermissions] as? NSNumber)?.intValue, 0o700)
-        XCTAssertEqual(home.deletingLastPathComponent().standardizedFileURL.path,
-                       FileManager.default.temporaryDirectory.standardizedFileURL.path)
+        XCTAssertEqual(
+            home.deletingLastPathComponent().standardizedFileURL.path,
+            FileManager.default.temporaryDirectory.standardizedFileURL.path)
         XCTAssertNotEqual(home, Explainer.makeCopilotHome())
         try FileManager.default.removeItem(at: home)
         XCTAssertFalse(FileManager.default.fileExists(atPath: home.path))

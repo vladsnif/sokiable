@@ -5,10 +5,10 @@ import SwiftUI
 
 enum SRS {
     struct State {
-        var interval: Double   // days until the next review; 0 = new or just forgotten
-        var ease: Double       // how fast intervals grow
-        var reps: Int          // successful reviews in a row
-        var lapses: Int        // times forgotten
+        var interval: Double  // days until the next review; 0 = new or just forgotten
+        var ease: Double  // how fast intervals grow
+        var reps: Int  // successful reviews in a row
+        var lapses: Int  // times forgotten
     }
 
     enum Grade: Int, CaseIterable {
@@ -25,7 +25,7 @@ enum SRS {
             n.lapses += 1
             n.interval = 0
             n.ease = max(1.3, s.ease - 0.2)
-            return (n, now.addingTimeInterval(60))          // see it again in this session
+            return (n, now.addingTimeInterval(60))  // see it again in this session
         case .hard:
             n.interval = s.reps == 0 ? 1 : max(1, s.interval * 1.2)
             n.ease = max(1.3, s.ease - 0.15)
@@ -58,8 +58,8 @@ struct ReviewCard: Identifiable {
     var id: String { word }
     let word: String
     let surface: String?
-    let translation: String?   // what was shown when the word was saved
-    let context: String?       // the sentence it came from
+    let translation: String?  // what was shown when the word was saved
+    let context: String?  // the sentence it came from
     var state: SRS.State
 }
 
@@ -99,7 +99,7 @@ final class ReviewModel: ObservableObject {
         words.record(card.word, state, due: due)
         queue.removeFirst()
         reviewedToday += 1
-        if g == .again {          // back at the end of this session
+        if g == .again {  // back at the end of this session
             card.state = state
             queue.append(card)
         }
@@ -193,7 +193,9 @@ struct ReviewView: View {
         if model.revealed {
             HStack(spacing: 8) {
                 ForEach(SRS.Grade.allCases, id: \.rawValue) { g in
-                    Button { model.grade(g) } label: {
+                    Button {
+                        model.grade(g)
+                    } label: {
                         VStack(spacing: 2) {
                             Text(g.title).font(.callout.weight(.medium))
                             Text(SRS.label(card.state, g)).font(.caption2).foregroundStyle(.secondary)
@@ -206,8 +208,12 @@ struct ReviewView: View {
             }
             Text("1 again · 2 hard · 3 good · 4 easy").font(.caption2).foregroundStyle(.tertiary).padding(.top, 6)
         } else {
-            Button { model.reveal() } label: { Text("Show Answer").frame(maxWidth: .infinity).padding(.vertical, 4) }
-                .buttonStyle(.borderedProminent)
+            Button {
+                model.reveal()
+            } label: {
+                Text("Show Answer").frame(maxWidth: .infinity).padding(.vertical, 4)
+            }
+            .buttonStyle(.borderedProminent)
             Text("Space to show the answer").font(.caption2).foregroundStyle(.tertiary).padding(.top, 6)
         }
     }
@@ -217,10 +223,12 @@ struct ReviewView: View {
             Spacer()
             Image(systemName: "checkmark.circle").font(.system(size: 44)).foregroundStyle(.green)
             Text(model.reviewedToday == 0 ? "Nothing to review" : "All done for now").font(.title2.bold())
-            Text(model.reviewedToday == 0
-                 ? "Save words from the panel with ⌘D, and they will show up here."
-                 : "Reviewed \(model.reviewedToday) cards. Come back when more are due.")
-                .foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(
+                model.reviewedToday == 0
+                    ? "Save words from the panel with ⌘D, and they will show up here."
+                    : "Reviewed \(model.reviewedToday) cards. Come back when more are due."
+            )
+            .foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer()
             Button("Close") { model.onClose() }.keyboardShortcut(.defaultAction)
         }
@@ -265,9 +273,10 @@ final class ReviewWindowController {
     func show() {
         model.start()
         if panel == nil {
-            let p = KeyPanel(contentRect: NSRect(x: 0, y: 0, width: 460, height: 520),
-                             styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView, .closable],
-                             backing: .buffered, defer: true)
+            let p = KeyPanel(
+                contentRect: NSRect(x: 0, y: 0, width: 460, height: 520),
+                styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView, .closable],
+                backing: .buffered, defer: true)
             p.titleVisibility = .hidden
             p.titlebarAppearsTransparent = true
             [.miniaturizeButton, .zoomButton].forEach { p.standardWindowButton($0)?.isHidden = true }

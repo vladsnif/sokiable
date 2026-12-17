@@ -23,10 +23,22 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--lookup" {
         switch store.analyze(text) {
         case .word(let c):
             print("WORD \(c.surface) → \(c.headword) \(c.ipa ?? "")  [\(c.mainTranslation)]")
-            for b in c.blocks.prefix(3) { print("  \(b.pos): " + b.senses.prefix(2).map { "\($0.tr.joined(separator: ", ")) | \($0.gloss.prefix(50))" }.joined(separator: " ; ")) }
+            for b in c.blocks.prefix(3) {
+                print(
+                    "  \(b.pos): "
+                        + b.senses.prefix(2).map { "\($0.tr.joined(separator: ", ")) | \($0.gloss.prefix(50))" }.joined(
+                            separator: " ; "))
+            }
         case .sentence(_, let items):
             print("SENTENCE")
-            for l in items { print("  \(l.isPhrase ? "★" : " ") \(l.surface) → \(l.base ?? "—") [\(l.pos ?? "?")] \(l.tr.joined(separator: ", "))") }
+            for l in items {
+                print(
+                    """
+                      \(l.isPhrase ? "★" : " ") \(l.surface) → \(l.base ?? "—") [\(l.pos ?? "?")] \
+                    \(l.tr.joined(separator: ", "))
+                    """
+                )
+            }
         case .foreign(_, let lang): print("FOREIGN \(lang)")
         case .empty(let s): print("EMPTY \(s)")
         }
@@ -66,7 +78,8 @@ if CommandLine.arguments.count >= 4, CommandLine.arguments[1] == "--snapshot" {
         r.scale = 2
         if let cg = r.cgImage {
             let rep = NSBitmapImageRep(cgImage: cg)
-            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+            try? rep.representation(using: .png, properties: [:])?.write(
+                to: URL(fileURLWithPath: CommandLine.arguments[2]))
         }
     }
     exit(0)
@@ -87,20 +100,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var review: ReviewWindowController?
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        do { store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path) }
-        catch { alert("Dictionary not found", "Put dict.sqlite into \(supportDir.path) (scripts/build-app.sh does this).\n\n\(error.localizedDescription)") }
+        do { store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path) } catch {
+            alert(
+                "Dictionary not found",
+                """
+                Put dict.sqlite into \(supportDir.path) (scripts/build-app.sh does \
+                this).\n\n\(error.localizedDescription)
+                """
+            )
+        }
         words = try? UserWords(path: supportDir.appendingPathComponent("user.sqlite").path)
         panel = PanelController(words: words)
 
         setUpMenu()
 
         hotKeys = HotKeys()
-        hotKeys.register(keyCode: kVK_ANSI_T, modifiers: controlKey | optionKey) { [weak self] in self?.lookupSelection() }
-        hotKeys.register(keyCode: kVK_ANSI_O, modifiers: controlKey | optionKey) { [weak self] in self?.lookupScreenRegion() }
+        hotKeys.register(keyCode: kVK_ANSI_T, modifiers: controlKey | optionKey) { [weak self] in
+            self?.lookupSelection()
+        }
+        hotKeys.register(keyCode: kVK_ANSI_O, modifiers: controlKey | optionKey) { [weak self] in
+            self?.lookupScreenRegion()
+        }
         hotKeys.register(keyCode: kVK_ANSI_R, modifiers: controlKey | optionKey) { [weak self] in self?.openReview() }
 
-        services.onText = { [weak self] s in self?.lookup(s, sourceApp: NSWorkspace.shared.frontmostApplication?.localizedName) }
-        services.onImage = { [weak self] img in self?.lookupImage(img, sourceApp: NSWorkspace.shared.frontmostApplication?.localizedName) }
+        services.onText = { [weak self] s in
+            self?.lookup(s, sourceApp: NSWorkspace.shared.frontmostApplication?.localizedName)
+        }
+        services.onImage = { [weak self] img in
+            self?.lookupImage(img, sourceApp: NSWorkspace.shared.frontmostApplication?.localizedName)
+        }
         NSApp.servicesProvider = services
         NSUpdateDynamicServices()
 
@@ -109,9 +137,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("sokiable-review-demo.sqlite")
             try? FileManager.default.removeItem(at: tmp)
             if let demo = try? UserWords(path: tmp.path) {
-                demo.save(word: "give up", surface: "gave up", translation: nil, context: "She gave up smoking last year.", app: "demo")
-                demo.save(word: "appropriate", surface: "appropriate", translation: nil, context: "Is this an appropriate time to call?", app: "demo")
-                demo.save(word: "postpone", surface: "postponed", translation: nil, context: "The meeting had been postponed.", app: "demo")
+                demo.save(
+                    word: "give up", surface: "gave up", translation: nil, context: "She gave up smoking last year.",
+                    app: "demo")
+                demo.save(
+                    word: "appropriate", surface: "appropriate", translation: nil,
+                    context: "Is this an appropriate time to call?", app: "demo")
+                demo.save(
+                    word: "postpone", surface: "postponed", translation: nil,
+                    context: "The meeting had been postponed.", app: "demo")
                 review = ReviewWindowController(words: demo, store: store)
                 review?.show()
             }
@@ -188,7 +222,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpMenu() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "character.book.closed", accessibilityDescription: "Sokiable")
+        statusItem.button?.image = NSImage(
+            systemSymbolName: "character.book.closed", accessibilityDescription: "Sokiable")
         let menu = NSMenu()
         menu.addItem(item("Translate Selection  ⌃⌥T", #selector(menuLookup)))
         menu.addItem(item("Translate Screen Region  ⌃⌥O", #selector(menuRegion)))
@@ -242,8 +277,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 try SMAppService.mainApp.register()
             }
         } catch {
-            alert("Couldn’t change Launch at Login",
-                  "\(error.localizedDescription)\n\nYou can add Sokiable manually: System Settings → General → Login Items.")
+            alert(
+                "Couldn’t change Launch at Login",
+                """
+                \(error.localizedDescription)\n\nYou can add Sokiable manually: System Settings → General → Login \
+                Items.
+                """
+            )
         }
         if SMAppService.mainApp.status == .requiresApproval {
             SMAppService.openSystemSettingsLoginItems()
@@ -268,7 +308,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func pickLanguage(_ sender: NSMenuItem) {
         guard let code = sender.representedObject as? String else { return }
         TargetLanguage.current = code
-        panel.close()   // the open card still shows the previous language
+        panel.close()  // the open card still shows the previous language
     }
 
     @objc private func openFolder() { NSWorkspace.shared.open(supportDir) }
@@ -282,14 +322,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Privacy & Security → Accessibility (not the general Accessibility settings).
-    static let accessibilityPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+    static let accessibilityPane = URL(
+        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
 
     private func askForAccessibility() {
-        _ = SelectionReader.ensureAccessibility(prompt: true)   // makes macOS list Sokiable in that pane
+        _ = SelectionReader.ensureAccessibility(prompt: true)  // makes macOS list Sokiable in that pane
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
         a.messageText = "Sokiable needs Accessibility access"
-        a.informativeText = "Turn on Sokiable in System Settings → Privacy & Security → Accessibility. Without it Sokiable can’t read the text you select in other apps.\n\nIf Sokiable is already on there but doesn’t work (this can happen after a rebuild), turn it off and on again."
+        a.informativeText =
+            """
+            Turn on Sokiable in System Settings → Privacy & Security → Accessibility. \
+            Without it Sokiable can’t read the text you select in other apps.\n\n\
+            If Sokiable is already on there but doesn’t work (this can happen after a rebuild), \
+            turn it off and on again.
+            """
         a.addButton(withTitle: "Open System Settings")
         a.addButton(withTitle: "Later")
         if a.runModal() == .alertFirstButtonReturn {
@@ -314,8 +361,9 @@ extension AppDelegate: NSMenuDelegate {
             menu.removeAllItems()
             let langs = TargetLanguage.available.sorted { TargetLanguage.name($0) < TargetLanguage.name($1) }
             for code in langs {
-                let i = NSMenuItem(title: TargetLanguage.name(code).capitalized(with: Locale(identifier: "en")),
-                                   action: #selector(pickLanguage(_:)), keyEquivalent: "")
+                let i = NSMenuItem(
+                    title: TargetLanguage.name(code).capitalized(with: Locale(identifier: "en")),
+                    action: #selector(pickLanguage(_:)), keyEquivalent: "")
                 i.target = self
                 i.representedObject = code
                 i.state = code == TargetLanguage.current ? .on : .off
@@ -327,8 +375,9 @@ extension AppDelegate: NSMenuDelegate {
         menu.removeAllItems()
         for a in Agent.allCases {
             let installed = a.isInstalled
-            let i = NSMenuItem(title: installed ? a.title : "\(a.title) — not installed",
-                               action: installed ? #selector(pickAgent(_:)) : nil, keyEquivalent: "")
+            let i = NSMenuItem(
+                title: installed ? a.title : "\(a.title) — not installed",
+                action: installed ? #selector(pickAgent(_:)) : nil, keyEquivalent: "")
             i.target = self
             i.representedObject = a.rawValue
             i.state = a == Agent.current ? .on : .off
@@ -347,14 +396,18 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--login-item" 
         default: break
         }
     } catch { print("ERROR: \(error.localizedDescription)") }
-    let names: [SMAppService.Status: String] = [.enabled: "enabled", .notRegistered: "not registered",
-                                                .requiresApproval: "requires approval", .notFound: "not found"]
+    let names: [SMAppService.Status: String] = [
+        .enabled: "enabled", .notRegistered: "not registered",
+        .requiresApproval: "requires approval", .notFound: "not found",
+    ]
     print("login item: \(names[svc.status] ?? "unknown")")
     exit(0)
 }
 
 // Agent check from the terminal:  Sokiable --explain codex "ran into"
-if CommandLine.arguments.count >= 4, CommandLine.arguments[1] == "--explain", let a = Agent(rawValue: CommandLine.arguments[2]) {
+if CommandLine.arguments.count >= 4, CommandLine.arguments[1] == "--explain",
+    let a = Agent(rawValue: CommandLine.arguments[2])
+{
     let started = Date()
     switch Explainer.run(a, "Word/phrase: “\(CommandLine.arguments[3])”") {
     case .success(let t): print(t)

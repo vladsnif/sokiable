@@ -7,7 +7,7 @@ struct SenseInfo: Identifiable, Hashable {
     let id = UUID()
     let gloss: String
     let example: String?
-    let tr: [String]       // translations into the chosen language
+    let tr: [String]  // translations into the chosen language
 }
 
 struct PosBlock: Identifiable, Hashable {
@@ -15,12 +15,12 @@ struct PosBlock: Identifiable, Hashable {
     let pos: String
     let ipa: String?
     let senses: [SenseInfo]
-    let otherTr: [String]   // translations not tied to a specific sense
+    let otherTr: [String]  // translations not tied to a specific sense
 }
 
 struct WordCard: Hashable {
-    let surface: String     // what was selected ("gave up")
-    let headword: String    // dictionary form ("give up")
+    let surface: String  // what was selected ("gave up")
+    let headword: String  // dictionary form ("give up")
     let blocks: [PosBlock]
 
     var ipa: String? { blocks.compactMap(\.ipa).first }
@@ -43,7 +43,7 @@ struct Lexeme: Identifiable, Hashable {
 enum LookupResult {
     case word(WordCard)
     case sentence(String, [Lexeme])
-    case foreign(String, String)   // text, language code ("pt", "de"…): translation only, no breakdown
+    case foreign(String, String)  // text, language code ("pt", "de"…): translation only, no breakdown
     case empty(String)
 }
 
@@ -53,8 +53,10 @@ enum LookupResult {
 /// Same rules as importer/lookup.py, with NLTagger lemmas as an extra candidate.
 final class DictionaryStore {
     static let maxPhrase = 4
-    static let inflectionTags = ["past", "plural", "participle", "present", "third-person",
-                                 "comparative", "superlative", "gerund"]
+    static let inflectionTags = [
+        "past", "plural", "participle", "present", "third-person",
+        "comparative", "superlative", "gerund",
+    ]
     private let db: SQLiteDB
     private let queue = DispatchQueue(label: "sokiable.dict")
 
@@ -87,8 +89,10 @@ final class DictionaryStore {
         let tagger = NLTagger(tagSchemes: [.lemma])
         tagger.string = text
         var out: [Token] = []
-        tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .lemma,
-                             options: [.omitWhitespace, .omitPunctuation, .omitOther]) { tag, range in
+        tagger.enumerateTags(
+            in: text.startIndex..<text.endIndex, unit: .word, scheme: .lemma,
+            options: [.omitWhitespace, .omitPunctuation, .omitOther]
+        ) { tag, range in
             let s = text[range].lowercased().replacingOccurrences(of: "’", with: "'")
             if s.rangeOfCharacter(from: .letters) != nil {
                 out.append(Token(surface: s, nlLemma: tag?.rawValue.lowercased()))
@@ -166,10 +170,24 @@ final class DictionaryStore {
         var out: [String] = []
         func add(_ s: String?) { if let s, s != t.surface, !out.contains(s) { out.append(s) } }
         if let l = t.nlLemma, hasEntry(l) { add(l) }
-        for r in db.rows("SELECT DISTINCT s.form_of, s.tags FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NOT NULL", [t.surface]) {
-            if let fo = r[0], let tags = r[1], Self.inflectionTags.contains(where: tags.contains) { add(fo.lowercased()) }
+        for r in db.rows(
+            """
+            SELECT DISTINCT s.form_of, s.tags FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND \
+            s.form_of IS NOT NULL
+            """,
+            [t.surface])
+        {
+            if let fo = r[0], let tags = r[1], Self.inflectionTags.contains(where: tags.contains) {
+                add(fo.lowercased())
+            }
         }
-        for r in db.rows("SELECT DISTINCT e.word_lc, f.tags FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.form_lc=? AND f.tags IS NOT NULL AND f.tags NOT LIKE 'form_of:%'", [t.surface]) {
+        for r in db.rows(
+            """
+            SELECT DISTINCT e.word_lc, f.tags FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.form_lc=? AND \
+            f.tags IS NOT NULL AND f.tags NOT LIKE 'form_of:%'
+            """,
+            [t.surface])
+        {
             if let tags = r[1], Self.inflectionTags.contains(where: tags.contains) { add(r[0]) }
         }
         return out
@@ -192,8 +210,14 @@ final class DictionaryStore {
         var w = word
         var seen: Set<String> = [w]
         while !isRealWord(w),
-              let next = db.scalar("SELECT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NOT NULL LIMIT 1", [w])?.lowercased(),
-              !seen.contains(next) {
+            let next = db.scalar(
+                """
+                SELECT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS \
+                NOT NULL LIMIT 1
+                """,
+                [w])?.lowercased(),
+            !seen.contains(next)
+        {
             w = next
             seen.insert(w)
         }
@@ -207,32 +231,60 @@ final class DictionaryStore {
     }
 
     private func isRealWord(_ w: String) -> Bool {
-        db.scalar("SELECT 1 FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NULL LIMIT 1", [w]) != nil
+        db.scalar(
+            "SELECT 1 FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NULL LIMIT 1",
+            [w]) != nil
     }
 
     private func hasTranslation(_ w: String) -> Bool {
-        db.scalar("SELECT 1 FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? LIMIT 1", [w, TargetLanguage.current]) != nil
+        db.scalar(
+            "SELECT 1 FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? LIMIT 1",
+            [w, TargetLanguage.current]) != nil
     }
 
     private func lexeme(surface: String, base: String?, isPhrase: Bool) -> Lexeme {
-        guard let base else { return Lexeme(surface: surface, base: nil, isPhrase: isPhrase, pos: nil, tr: [], gloss: nil) }
-        let tr = db.rows("SELECT t.word FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? GROUP BY t.word ORDER BY MIN(t.id) LIMIT 4", [base, TargetLanguage.current]).compactMap { $0[0] }
-        let g = db.rows("SELECT e.pos, s.gloss FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NULL ORDER BY (SELECT COUNT(*) FROM translations t WHERE t.entry_id=e.id) DESC, e.id, s.idx LIMIT 1", [base]).first
+        guard let base else {
+            return Lexeme(surface: surface, base: nil, isPhrase: isPhrase, pos: nil, tr: [], gloss: nil)
+        }
+        let tr = db.rows(
+            """
+            SELECT t.word FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? GROUP \
+            BY t.word ORDER BY MIN(t.id) LIMIT 4
+            """,
+            [base, TargetLanguage.current]
+        ).compactMap { $0[0] }
+        let g = db.rows(
+            """
+            SELECT e.pos, s.gloss FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS \
+            NULL ORDER BY (SELECT COUNT(*) FROM translations t WHERE t.entry_id=e.id) DESC, e.id, s.idx LIMIT 1
+            """,
+            [base]
+        ).first
         return Lexeme(surface: surface, base: base, isPhrase: isPhrase, pos: g?[0], tr: tr, gloss: g?[1])
     }
 
     func wordCard(surface: String, headword: String) -> WordCard {
         var blocks: [PosBlock] = []
-        let entries = db.rows("SELECT id, pos, ipa, (SELECT COUNT(*) FROM translations t WHERE t.entry_id=entries.id) AS n FROM entries WHERE word_lc=? ORDER BY n DESC, id", [headword])
+        let entries = db.rows(
+            """
+            SELECT id, pos, ipa, (SELECT COUNT(*) FROM translations t WHERE t.entry_id=entries.id) AS n FROM entries \
+            WHERE word_lc=? ORDER BY n DESC, id
+            """,
+            [headword])
         for e in entries {
             guard let id = e[0].flatMap(Int.init) else { continue }
             var bySense: [String: [String]] = [:]
             var loose: [String] = []
-            for t in db.rows("SELECT sense_id, word FROM translations WHERE entry_id=? AND lang=? ORDER BY id", [id, TargetLanguage.current]) {
+            for t in db.rows(
+                "SELECT sense_id, word FROM translations WHERE entry_id=? AND lang=? ORDER BY id",
+                [id, TargetLanguage.current])
+            {
                 guard let w = t[1] else { continue }
                 if let sid = t[0] { bySense[sid, default: []].append(w) } else if !loose.contains(w) { loose.append(w) }
             }
-            let senses = db.rows("SELECT id, gloss, example FROM senses WHERE entry_id=? AND form_of IS NULL ORDER BY idx LIMIT 6", [id]).map {
+            let senses = db.rows(
+                "SELECT id, gloss, example FROM senses WHERE entry_id=? AND form_of IS NULL ORDER BY idx LIMIT 6", [id]
+            ).map {
                 SenseInfo(gloss: $0[1] ?? "", example: $0[2], tr: bySense[$0[0] ?? ""] ?? [])
             }
             if senses.isEmpty && loose.isEmpty { continue }

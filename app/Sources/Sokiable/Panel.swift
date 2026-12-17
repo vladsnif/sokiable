@@ -6,7 +6,7 @@ import Translation
 
 final class LookupModel: ObservableObject {
     @Published var result: LookupResult?
-    @Published var note: String?                 // "Recognized from an image", errors…
+    @Published var note: String?  // "Recognized from an image", errors…
     @Published var machineTranslation: String?
     @Published var translating = false
     @Published var translationConfig: TranslationSession.Configuration?
@@ -55,11 +55,12 @@ final class LookupModel: ObservableObject {
         textToTranslate = text
         translating = true
         let target = Self.translationTarget(from: lang)
-        var config = TranslationSession.Configuration(source: Locale.Language(identifier: lang),
-                                                      target: Locale.Language(identifier: target))
+        var config = TranslationSession.Configuration(
+            source: Locale.Language(identifier: lang),
+            target: Locale.Language(identifier: target))
         if let old = translationConfig, old.source == config.source, old.target == config.target {
             config = old
-            config.invalidate()   // same languages, new text → run the task again
+            config.invalidate()  // same languages, new text → run the task again
         }
         translationConfig = config
     }
@@ -96,7 +97,8 @@ final class LookupModel: ObservableObject {
         let request: String
         switch result {
         case .word(let c):
-            request = c.surface == c.headword
+            request =
+                c.surface == c.headword
                 ? "Word/phrase: “\(c.headword)”"
                 : "Word/phrase: “\(c.headword)” (in the text: “\(c.surface)”)"
         case .sentence(let s, _): request = "Sentence: “\(s)”"
@@ -122,7 +124,10 @@ final class LookupModel: ObservableObject {
 private struct SnapshotKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
     /// Dev-only: render without ScrollView/Buttons so ImageRenderer can draw everything.
-    var isSnapshot: Bool { get { self[SnapshotKey.self] } set { self[SnapshotKey.self] = newValue } }
+    var isSnapshot: Bool {
+        get { self[SnapshotKey.self] }
+        set { self[SnapshotKey.self] = newValue }
+    }
 }
 
 struct LookupView: View {
@@ -130,7 +135,9 @@ struct LookupView: View {
     @Environment(\.isSnapshot) private var isSnapshot
 
     @ViewBuilder private func scrolling<C: View>(@ViewBuilder _ c: () -> C) -> some View {
-        if isSnapshot { c() } else {
+        if isSnapshot {
+            c()
+        } else {
             // Trailing gutter: the overlay scroller sits there instead of on top of the "+" buttons.
             ScrollView { c().padding(.trailing, 14) }
                 .padding(.trailing, -14)
@@ -144,7 +151,7 @@ struct LookupView: View {
                 Text(note).font(.caption).foregroundStyle(.secondary)
             }
             if case .word(let card) = model.result {
-                WordHeader(card: card, model: model)   // pinned: stays clickable while the senses scroll
+                WordHeader(card: card, model: model)  // pinned: stays clickable while the senses scroll
             }
             scrolling {
                 VStack(alignment: .leading, spacing: 10) {
@@ -165,14 +172,18 @@ struct LookupView: View {
             Divider()
             HStack {
                 if isSnapshot {
-                    Label("Explain · \(Agent.current.shortTitle)", systemImage: "sparkles").padding(.horizontal, 8).padding(.vertical, 3)
+                    Label("Explain · \(Agent.current.shortTitle)", systemImage: "sparkles").padding(.horizontal, 8)
+                        .padding(.vertical, 3)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
                 } else {
                     Button {
                         model.explain()
                     } label: {
-                        Label(model.explaining ? "\(model.explainingAgent.shortTitle) is thinking…" : "Explain · \(Agent.current.shortTitle)",
-                              systemImage: "sparkles")
+                        Label(
+                            model.explaining
+                                ? "\(model.explainingAgent.shortTitle) is thinking…"
+                                : "Explain · \(Agent.current.shortTitle)",
+                            systemImage: "sparkles")
                     }
                     .keyboardShortcut("e", modifiers: .command)
                     .disabled(model.explaining)
@@ -188,7 +199,9 @@ struct LookupView: View {
             guard let text = model.textToTranslate else { return }
             do {
                 let r = try await session.translate(text)
-                await MainActor.run { model.machineTranslation = r.targetText; model.translating = false }
+                await MainActor.run {
+                    model.machineTranslation = r.targetText; model.translating = false
+                }
             } catch {
                 await MainActor.run {
                     model.machineTranslation = "⚠️ Translation unavailable: \(error.localizedDescription)"
@@ -273,10 +286,14 @@ struct SpeakButton: View {
         if isSnapshot {
             Image(systemName: "speaker.wave.2").foregroundStyle(.secondary)
         } else {
-            Button { Speaker.shared.speak(text, language: language, slow: slow) } label: { Image(systemName: "speaker.wave.2") }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .help("Speak")
+            Button {
+                Speaker.shared.speak(text, language: language, slow: slow)
+            } label: {
+                Image(systemName: "speaker.wave.2")
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .help("Speak")
         }
     }
 }
@@ -292,10 +309,12 @@ struct WordHeader: View {
                 if let ipa = card.ipa { Text(ipa).foregroundStyle(.secondary) }
                 SpeakButton(text: card.headword, slow: true)
                 Spacer()
-                SaveButton(word: card.headword, surface: card.surface,
-                           translation: card.mainTranslation.isEmpty ? model.machineTranslation : card.mainTranslation,
-                           model: model, shortcut: true)
-                    .font(.title3)
+                SaveButton(
+                    word: card.headword, surface: card.surface,
+                    translation: card.mainTranslation.isEmpty ? model.machineTranslation : card.mainTranslation,
+                    model: model, shortcut: true
+                )
+                .font(.title3)
             }
             if card.surface != card.headword {
                 Text("in the text: \(card.surface)").font(.caption).foregroundStyle(.secondary)
@@ -408,14 +427,19 @@ struct ExplanationView: View {
     /// Inline markdown without clickable links: the answer is shaped by text from any web page,
     /// so a link in it could point anywhere and carry anything in its URL.
     static func render(_ markdown: String) -> AttributedString {
-        guard var attr = try? AttributedString(markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+        guard
+            var attr = try? AttributedString(
+                markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
         else { return AttributedString(markdown) }
         for run in attr.runs where run.link != nil { attr[run.range].link = nil }
         return attr
     }
     var body: some View {
         if model.explaining {
-            HStack { ProgressView().controlSize(.small); Text("\(model.explainingAgent.shortTitle) is explaining…").foregroundStyle(.secondary) }
+            HStack {
+                ProgressView().controlSize(.small);
+                Text("\(model.explainingAgent.shortTitle) is explaining…").foregroundStyle(.secondary)
+            }
         } else if let e = model.explanation {
             let attr = Self.render(e)
             Text(attr)
@@ -440,9 +464,10 @@ final class PanelController {
     private var outsideClick: Any?
 
     init(words: UserWords?) {
-        panel = KeyPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 200),
-                         styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView, .closable],
-                         backing: .buffered, defer: true)
+        panel = KeyPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 440, height: 200),
+            styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView, .closable],
+            backing: .buffered, defer: true)
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         [.closeButton, .miniaturizeButton, .zoomButton].forEach { panel.standardWindowButton($0)?.isHidden = true }
@@ -459,7 +484,8 @@ final class PanelController {
         panel.contentViewController = host
         // SwiftUI resizes the panel after it is shown (translation arrives, long OCR text…).
         // Keep the panel on screen whenever that happens.
-        NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: panel, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: panel, queue: .main) {
+            [weak self] _ in
             self?.keepOnScreen()
         }
     }
@@ -474,7 +500,12 @@ final class PanelController {
         keepOnScreen()
         panel.makeKey()
         installOutsideClickMonitor()
-        sokiableLog.notice("panel: shown=\(self.panel.isVisible, privacy: .public) frame=\(NSStringFromRect(self.panel.frame), privacy: .public)")
+        sokiableLog.notice(
+            """
+            panel: shown=\(self.panel.isVisible, privacy: .public) \
+            frame=\(NSStringFromRect(self.panel.frame), privacy: .public)
+            """
+        )
     }
 
     func close() {

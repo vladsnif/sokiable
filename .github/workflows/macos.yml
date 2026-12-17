@@ -3,9 +3,9 @@ name: macOS
 on:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/macos.yml"]
+    paths: ["app/**", "scripts/make-demo-gif.swift", ".github/workflows/macos.yml"]
   pull_request:
-    paths: ["app/**", ".github/workflows/macos.yml"]
+    paths: ["app/**", "scripts/make-demo-gif.swift", ".github/workflows/macos.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,9 @@ jobs:
 
       - name: Swift version
         run: swift --version
+
+      - name: Lint (swift format)
+        run: swift format lint --strict --configuration app/.swift-format --recursive app/Sources app/Tests scripts/make-demo-gif.swift
 
       - name: Build (release)
         working-directory: app
