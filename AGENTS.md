@@ -14,6 +14,8 @@ Offline English dictionary with a hotkey popup. macOS (Swift) and Windows (.NET)
 - `cd app && swift build -c release` - build the macOS app.
 - `app/scripts/build-app.sh` - build and install to `~/Applications` (`--run` relaunches it).
 - `dotnet test windows/Sokiable.Core.Tests` - Windows core tests (`windows/` has no `.sln`).
+- `scripts/check.sh` - all checks (swift lint/build/test, ruff/pytest, dotnet format/test); `--fast` = linters only.
+  Enable the pre-commit hook once with `git config core.hooksPath .githooks` (it runs `check.sh --fast`).
 - `scripts/fetch-dict.sh` - download about 530 MB and build `data/dict.sqlite`. Run it only when needed.
 
 ## Style
@@ -47,5 +49,5 @@ If it cannot be mirrored, say why in the PR.
   and set `permissions: contents: read` in every workflow.
 
 ## Definition of done
-The build passes, the tests pass, linters report no errors, and the PR lists the commands you ran
+`scripts/check.sh` is green (build, tests and linters pass), and the PR lists the commands you ran
 and their results (say plainly what you could not run).
