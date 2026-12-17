@@ -32,10 +32,10 @@ macOS прив'язує дозвіл до підпису застосунку. A
 
 ### Готові збірки
 
-На сторінці [Releases](../../releases) лежать `.zip` для macOS, `.exe` для Windows і `SHA256SUMS` (без словника: його будують `scripts/fetch-dict.*`). Вони **не підписані платним сертифікатом і не нотаризовані**: проєкт безкоштовний опенсорс і не має бюджету на програми Apple чи Microsoft. Тому система попередить під час першого запуску. Перевір файл:
+На [сайті](https://vladsnif.github.io/sokiable/) і на сторінці [Releases](../../releases) лежать `Sokiable-macos.dmg` (і `.zip`) для macOS, `Sokiable-windows-x64.exe` для Windows і `SHA256SUMS` (без словника: його будують `scripts/fetch-dict.*`). Вони **не підписані платним сертифікатом і не нотаризовані**: проєкт безкоштовний опенсорс і не має бюджету на програми Apple чи Microsoft. Тому система попередить під час першого запуску. Перевір файл:
 
 ```bash
-gh attestation verify Sokiable-macos-<версія>.zip --repo vladsnif/sokiable
+gh attestation verify Sokiable-macos.dmg --repo vladsnif/sokiable
 shasum -a 256 -c SHA256SUMS --ignore-missing
 ```
 

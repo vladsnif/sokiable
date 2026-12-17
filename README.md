@@ -90,7 +90,8 @@ build, so the permission would be lost each time. That is why:
 
 ### Prebuilt downloads
 
-Releases on the [Releases page](../../releases) contain a macOS `.zip`, a Windows `.exe` and
+Get them on the [website](https://vladsnif.github.io/sokiable/) or the [Releases page](../../releases):
+`Sokiable-macos.dmg` (also as `.zip`), `Sokiable-windows-x64.exe` and
 `SHA256SUMS`. The dictionary is not included: build it with `scripts/fetch-dict.*`
 (see [DATA_LICENSE.md](DATA_LICENSE.md)).
 
@@ -99,7 +100,7 @@ open-source project and has no budget for Apple's or Microsoft's programs. So th
 the first time. You can verify what you downloaded instead:
 
 ```bash
-gh attestation verify Sokiable-macos-<version>.zip --repo vladsnif/sokiable
+gh attestation verify Sokiable-macos.dmg --repo vladsnif/sokiable
 shasum -a 256 -c SHA256SUMS --ignore-missing
 ```
 
@@ -166,7 +167,7 @@ It is new and not yet tested on real hardware: reports are welcome.
 Text recognition and speech use Windows' built-in engines (Windows 10 2004 or newer).
 Not there yet: whole-sentence machine translation (Explain gives one) and Copilot as an explain agent.
 
-**Get it.** Download `Sokiable-windows-x64` from the latest run of the [Windows workflow](../../actions/workflows/windows.yml), or build it:
+**Get it.** Download [`Sokiable-windows-x64.exe`](https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe) from the latest release, or build it:
 
 ```powershell
 dotnet publish windows/Sokiable.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out

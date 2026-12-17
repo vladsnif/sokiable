@@ -19,3 +19,6 @@ out/
 # Local tooling
 .claude/worktrees/
 importer/.venv/
+
+# Website build output (site/build.sh)
+_site/
