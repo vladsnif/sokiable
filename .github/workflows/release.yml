@@ -148,29 +148,27 @@ jobs:
       - name: Restore (locked)
         run: dotnet restore windows/Sokiable.sln --locked-mode
 
-      - name: Publish Sokiable.exe
-        run: >
-          dotnet publish windows/Sokiable.App -c Release -r win-x64 --self-contained
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -o out
-
-      # The zip is what most people want: Sokiable.exe finds dict.sqlite next to itself. The bare exe
-      # is for updating an existing install without downloading the dictionary again.
-      - name: Zip with the dictionary
+      # One file that works on its own: the gzipped dictionary is embedded (Sokiable.Data) and unpacked
+      # on first run. Single-file compression shrinks the .NET runtime part (about 375 -> 260 MB).
+      - name: Publish Sokiable.exe with the dictionary inside
         shell: bash
         run: |
-          mkdir -p dist pkg/Sokiable
+          gzip -9 -c dict/dict.sqlite > dict/dict.sqlite.gz
+          dotnet publish windows/Sokiable.App -c Release -r win-x64 --self-contained \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:EnableCompressionInSingleFile=true -p:SokiableBundleDict="$PWD/dict/dict.sqlite.gz" -o out
+
+      - name: Name the file
+        shell: bash
+        run: |
+          mkdir -p dist
           cp out/Sokiable.exe dist/Sokiable-windows-x64.exe
-          cp out/Sokiable.exe dict/dict.sqlite DATA_LICENSE.md pkg/Sokiable/
-          (cd pkg && 7z a -tzip -mx=9 ../dist/Sokiable-windows-x64.zip Sokiable >/dev/null)
-          7z l dist/Sokiable-windows-x64.zip
+          ls -l dist
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows
-          path: |
-            dist/Sokiable-windows-x64.exe
-            dist/Sokiable-windows-x64.zip
+          path: dist/Sokiable-windows-x64.exe
           if-no-files-found: error
 
   publish:

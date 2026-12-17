@@ -210,7 +210,7 @@ internal sealed class AppHost : IDisposable
         var r = System.Windows.MessageBox.Show(
             "Sokiable needs its dictionary file, dict.sqlite, next to Sokiable.exe or in\n" +
             $"{Paths.Folder}\n\n" +
-            "Download the release zip from vladsnif.github.io/sokiable (it includes the dictionary), or build " +
+            "Download Sokiable from vladsnif.github.io/sokiable (it includes the dictionary), or build " +
             "it with scripts\\fetch-dict.ps1 (needs Python), then restart Sokiable.\n\nOpen the folder now?",
             "Dictionary not found", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Information);
         if (r == System.Windows.MessageBoxResult.Yes) Process.Start("explorer.exe", Paths.Folder);
