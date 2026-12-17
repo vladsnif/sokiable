@@ -324,7 +324,9 @@ shasum -a 256 -c SHA256SUMS --ignore-missing</pre>
     .then(rel => {
       const mb = name => {
         const a = (rel.assets || []).find(x => x.name === name);
-        return a ? ' · ' + Math.round(a.size / 1048576) + ' MB' : '';
+        if (!a) return '';
+        const m = a.size / 1048576;
+        return ' · ' + (m < 10 ? m.toFixed(1) : Math.round(m)) + ' MB';
       };
       document.querySelector('#dl-mac small').textContent = '.dmg' + mb('Sokiable-macos.dmg');
       document.querySelector('#dl-win small').textContent = '.exe' + mb('Sokiable-windows-x64.exe');
