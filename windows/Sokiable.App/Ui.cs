@@ -67,14 +67,14 @@ internal static class Ui
 
     public static TextBlock Text(string s, double size = 14, Brush? color = null, FontWeight? weight = null,
                                  bool italic = false, bool wrap = true) => new()
-    {
-        Text = s,
-        FontSize = size,
-        Foreground = color ?? Primary,
-        FontWeight = weight ?? FontWeights.Normal,
-        FontStyle = italic ? FontStyles.Italic : FontStyles.Normal,
-        TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
-    };
+                                 {
+                                     Text = s,
+                                     FontSize = size,
+                                     Foreground = color ?? Primary,
+                                     FontWeight = weight ?? FontWeights.Normal,
+                                     FontStyle = italic ? FontStyles.Italic : FontStyles.Normal,
+                                     TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                                 };
 
     public static Button IconButton(string glyph, string tooltip, Action onClick, double size = 16, Brush? color = null)
     {
