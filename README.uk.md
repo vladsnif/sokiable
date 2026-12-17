@@ -60,7 +60,7 @@ app/scripts/build-app.sh --run
 - `app/Sources/Sokiable/Dictionary.swift`: пошук і розбір (NLTagger + SQLite)
 - `app/Sources/Sokiable/Input.swift`: хоткеї, читання виділення, Services, OCR
 - `app/Sources/Sokiable/Panel.swift`: плаваюча панель (SwiftUI) і переклад
-- `app/Sources/Sokiable/Services.swift`: особистий словник і агенти (`claude -p`, `codex exec`, `copilot`), усі без інструментів
+- `app/Sources/Sokiable/Services.swift`: особистий словник і агенти (`claude -p`, `codex exec`, `copilot`), усі без інструментів, без MCP-серверів і без користувацького конфігу (див. [SECURITY.md](SECURITY.md))
 - `app/Sources/Sokiable/Speech.swift`: озвучення найкращим встановленим англійським голосом
 
 Найкращі голоси (Premium/Enhanced) можна докачати в System Settings → Accessibility → Spoken Content → System voice → Manage Voices.

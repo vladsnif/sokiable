@@ -30,7 +30,8 @@ internal static class ClipboardTools
             text = Retry(() => Clipboard.ContainsText() ? Clipboard.GetText() : null);
             break;
         }
-        if (Native.GetClipboardSequenceNumber() != before) Restore(saved);
+        var afterRead = Native.GetClipboardSequenceNumber();
+        if (afterRead != before) Restore(saved, afterRead);
         return text;
     }
 
@@ -49,7 +50,7 @@ internal static class ClipboardTools
             var img = Retry(() => Clipboard.ContainsImage() ? Clipboard.GetImage() : null);
             if (img is null) continue;
             img.Freeze();
-            Restore(saved);
+            Restore(saved, Native.GetClipboardSequenceNumber());
             return img;
         }
         return null;
@@ -68,10 +69,15 @@ internal static class ClipboardTools
         return copy;
     });
 
-    private static void Restore(DataObject? saved) => Retry(() =>
+    /// Only if nobody wrote to the clipboard since `expectedSequence`. The restored data is marked so that
+    /// clipboard history and monitors skip this write: they already hold the original content.
+    private static void Restore(DataObject? saved, uint expectedSequence) => Retry(() =>
     {
-        if (saved is null) Clipboard.Clear();
-        else Clipboard.SetDataObject(saved, copy: true);
+        if (Native.GetClipboardSequenceNumber() != expectedSequence) return true;
+        if (saved is null) { Clipboard.Clear(); return true; }
+        saved.SetData("ExcludeClipboardContentFromMonitorProcessing", new MemoryStream(new byte[4]), false);
+        saved.SetData("CanIncludeInClipboardHistory", new MemoryStream(new byte[4]), false);
+        Clipboard.SetDataObject(saved, copy: true);
         return true;
     });
 
