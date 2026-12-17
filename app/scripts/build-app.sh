@@ -37,8 +37,9 @@ if [[ -z "$IDENTITY" ]]; then
 fi
 if [[ -z "$IDENTITY" ]]; then
   # No -v: a self-signed certificate is reported as "not trusted", but codesign can still use it.
+  # By SHA-1 hash, not by name: the name can exist in more than one keychain.
   IDENTITY="$(security find-identity -p codesigning "${KC_ARGS[@]}" 2>/dev/null \
-    | awk -F'"' '/"Sokiable Self-Signed"/ {print $2; exit}')"
+    | awk '/"Sokiable Self-Signed"/ {print $2; exit}')"
 fi
 SIGN_KC=()
 [[ -n "${SOKIABLE_KEYCHAIN:-}" ]] && SIGN_KC=(--keychain "$SOKIABLE_KEYCHAIN")
