@@ -106,11 +106,9 @@ jobs:
           ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
           hdiutil create -volname Sokiable -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format ULMO -ov \
             dist/Sokiable-macos.dmg
-          if [ "${{ steps.cert.outputs.signed }}" = "cert" ]; then
-            H="$(security find-identity -p codesigning "$SOKIABLE_KEYCHAIN" | awk '/"Sokiable Self-Signed"/ {print $2; exit}')"
-            codesign --force --sign "$H" --keychain "$SOKIABLE_KEYCHAIN" dist/Sokiable-macos.dmg
-            codesign --verify --verbose=1 dist/Sokiable-macos.dmg
-          fi
+          # The disk image itself stays unsigned on purpose: Gatekeeper checks a signed DMG on open and,
+          # without notarization, refuses to mount it ("Apple could not verify..."). An unsigned one
+          # mounts, and the app inside carries the signature (Accessibility permission, attestation).
           hdiutil verify dist/Sokiable-macos.dmg
 
       - name: Delete the temporary keychain
