@@ -241,3 +241,4 @@ final class DictionaryStore {
         return WordCard(surface: surface, headword: headword, blocks: blocks)
     }
 }
+this is not swift {{{
