@@ -23,7 +23,8 @@ internal static class Ocr
         // Two BitmapDecoders exist (WPF and WinRT); OCR needs the WinRT one.
         var decoder = await global::Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
         using var bitmap = await decoder.GetSoftwareBitmapAsync(
-            global::Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, global::Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied);
+            global::Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8,
+                global::Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied);
 
         // English first (that's what gets looked up), then the user's own languages.
         var english = new Language("en-US");
@@ -31,7 +32,8 @@ internal static class Ocr
             ? OcrEngine.TryCreateFromLanguage(english)
             : OcrEngine.TryCreateFromUserProfileLanguages();
         if (engine is null)
-            throw new InvalidOperationException("No text-recognition language is installed. Add English in Settings → Time & language → Language & region.");
+            throw new InvalidOperationException("No text-recognition language is installed. "
+                + "Add English in Settings → Time & language → Language & region.");
         var result = await engine.RecognizeAsync(bitmap);
         return string.Join("\n", result.Lines.Select(l => l.Text));
     }

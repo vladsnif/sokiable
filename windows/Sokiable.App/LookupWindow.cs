@@ -53,10 +53,13 @@ internal sealed class LookupWindow : Window
                 break;
             case LookupResult.Foreign f:
                 body.Children.Add(Ui.Text(f.Text, 13, Ui.Secondary));
-                body.Children.Add(Spaced(Ui.Text("This doesn’t look like English. The word breakdown and dictionary work for English text; Explain (Ctrl+E) can still translate it.", 12, Ui.Tertiary), 8));
+                body.Children.Add(Spaced(Ui.Text("This doesn’t look like English. The word breakdown and dictionary work for "
+                    + "English text; Explain (Ctrl+E) can still translate it.", 12, Ui.Tertiary), 8));
                 break;
             case LookupResult.Empty e:
-                body.Children.Add(Ui.Text(e.Text.Length == 0 ? "Nothing is selected." : $"No English words found in “{Trim(e.Text, 80)}”.", 13, Ui.Secondary));
+                body.Children.Add(Ui.Text(
+                    e.Text.Length == 0 ? "Nothing is selected." : $"No English words found in “{Trim(e.Text, 80)}”.",
+                    13, Ui.Secondary));
                 break;
         }
         root.Children.Add(new ScrollViewer
@@ -84,20 +87,25 @@ internal sealed class LookupWindow : Window
         var left = new StackPanel { Orientation = Orientation.Horizontal };
         left.Children.Add(Ui.Text(card.Headword, 22, weight: FontWeights.Bold, wrap: false));
         if (card.Ipa is { } ipa) left.Children.Add(Spaced(Ui.Text(ipa, 14, Ui.Secondary, wrap: false), 0, 10));
-        left.Children.Add(Ui.IconButton(Ui.IconSpeak, "Speak (Ctrl+R)", () => Speaker.Speak(card.Headword, slow: true)));
+        left.Children.Add(Ui.IconButton(Ui.IconSpeak, "Speak (Ctrl+R)", () => Speaker.Speak(card.Headword,
+            slow: true)));
         row.Children.Add(left);
         col.Children.Add(row);
-        if (card.Surface != card.Headword) col.Children.Add(Ui.Text($"in the text: {card.Surface}", 11.5, Ui.Secondary));
+        if (card.Surface != card.Headword) col.Children.Add(Ui.Text($"in the text: {card.Surface}", 11.5,
+            Ui.Secondary));
         return col;
     }
 
     private void BuildCard(StackPanel body, WordCard card)
     {
         if (card.MainTranslation.Length == 0)
-            body.Children.Add(Spaced(Ui.Text($"No {Languages.EnglishName(_host.Store!.TargetLanguage)} translation in the dictionary — Explain (Ctrl+E) can help.", 12, Ui.Tertiary), 0, 0, 8));
+            body.Children.Add(Spaced(Ui.Text(
+                $"No {Languages.EnglishName(_host.Store!.TargetLanguage)} translation in the dictionary — "
+                + "Explain (Ctrl+E) can help.", 12, Ui.Tertiary), 0, 0, 8));
         foreach (var block in card.Blocks)
         {
-            body.Children.Add(Spaced(Ui.Text(block.Pos.ToUpperInvariant(), 11, Ui.Secondary, FontWeights.SemiBold), 0, 0, 4, 4));
+            body.Children.Add(Spaced(Ui.Text(block.Pos.ToUpperInvariant(), 11, Ui.Secondary, FontWeights.SemiBold), 0,
+                0, 4, 4));
             var n = 0;
             foreach (var s in block.Senses)
             {
@@ -108,14 +116,16 @@ internal sealed class LookupWindow : Window
                 row.Children.Add(Ui.Text($"{n}.", 13, Ui.Secondary));
                 var col = new StackPanel();
                 Grid.SetColumn(col, 1);
-                if (s.Tr.Count > 0) col.Children.Add(Ui.Text(string.Join(", ", s.Tr), 14, weight: FontWeights.SemiBold));
+                if (s.Tr.Count > 0) col.Children.Add(Ui.Text(string.Join(", ", s.Tr), 14,
+                    weight: FontWeights.SemiBold));
                 col.Children.Add(Ui.Text(s.Gloss, 13, s.Tr.Count > 0 ? Ui.Secondary : Ui.Primary));
                 if (s.Example is { } ex) col.Children.Add(Ui.Text(ex, 12, Ui.Secondary, italic: true));
                 row.Children.Add(col);
                 body.Children.Add(row);
             }
             if (block.OtherTr.Count > 0)
-                body.Children.Add(Spaced(Ui.Text(string.Join(", ", block.OtherTr), 14, weight: FontWeights.SemiBold), 0, 0, 8));
+                body.Children.Add(Spaced(Ui.Text(string.Join(", ", block.OtherTr), 14, weight: FontWeights.SemiBold),
+                    0, 0, 8));
         }
     }
 
@@ -129,7 +139,8 @@ internal sealed class LookupWindow : Window
         top.Children.Add(speak);
         top.Children.Add(Ui.Text(s.Text, 13, Ui.Secondary));
         body.Children.Add(top);
-        body.Children.Add(Spaced(Ui.Text("Whole-sentence translation isn’t on Windows yet: Explain (Ctrl+E) gives one.", 11.5, Ui.Tertiary), 4, 0, 10));
+        body.Children.Add(Spaced(Ui.Text("Whole-sentence translation isn’t on Windows yet: Explain (Ctrl+E) gives one.",
+            11.5, Ui.Tertiary), 4, 0, 10));
 
         foreach (var lx in s.Items)
         {
@@ -142,12 +153,14 @@ internal sealed class LookupWindow : Window
             var col = new StackPanel();
             Grid.SetColumn(col, 1);
             var head = new WrapPanel();
-            var surface = Ui.Text(lx.Surface, 14, weight: lx.IsPhrase ? FontWeights.SemiBold : FontWeights.Normal, wrap: false);
+            var surface = Ui.Text(lx.Surface, 14, weight: lx.IsPhrase ? FontWeights.SemiBold : FontWeights.Normal,
+                wrap: false);
             surface.Cursor = Cursors.Hand;
             surface.ToolTip = "Click to speak";
             surface.MouseLeftButtonUp += (_, _) => Speaker.Speak(lx.Surface, slow: true);
             head.Children.Add(surface);
-            if (lx.Base is { } b && b != lx.Surface) head.Children.Add(Spaced(Ui.Text($"→ {b}", 13, Ui.Secondary, wrap: false), 0, 6));
+            if (lx.Base is { } b && b != lx.Surface) head.Children.Add(Spaced(Ui.Text($"→ {b}", 13, Ui.Secondary,
+                wrap: false), 0, 6));
             if (lx.Pos is { } pos) head.Children.Add(Spaced(Ui.Text(pos, 11, Ui.Tertiary, wrap: false), 2, 6));
             col.Children.Add(head);
             if (lx.Tr.Count > 0) col.Children.Add(Ui.Text(string.Join(", ", lx.Tr), 13.5, weight: FontWeights.Medium));
@@ -174,7 +187,8 @@ internal sealed class LookupWindow : Window
         hint.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(hint, Dock.Right);
         row.Children.Add(hint);
-        _explainButton = Ui.PillButton(Ui.IconSparkle, $"Explain · {Explainer.ShortTitle(_host.Settings.Agent)}", Explain);
+        _explainButton = Ui.PillButton(Ui.IconSparkle, $"Explain · {Explainer.ShortTitle(_host.Settings.Agent)}",
+            Explain);
         row.Children.Add(_explainButton);
         return row;
     }
@@ -185,13 +199,20 @@ internal sealed class LookupWindow : Window
         void Refresh()
         {
             var saved = _host.Words.Contains(word);
-            button!.Content = new TextBlock { Text = saved ? Ui.IconSaved : Ui.IconAdd, FontFamily = Ui.Icons, FontSize = size, Foreground = Ui.Accent };
+            button!.Content = new TextBlock
+            {
+                Text = saved ? Ui.IconSaved : Ui.IconAdd,
+                FontFamily = Ui.Icons,
+                FontSize = size,
+                Foreground = Ui.Accent
+            };
             button.ToolTip = saved ? "Remove from my words" : "Add to my words (Ctrl+D)";
         }
         button = Ui.IconButton(Ui.IconAdd, "", () =>
         {
             if (_host.Words.Contains(word)) _host.Words.Remove(word);
-            else _host.Words.Save(word, surface, string.IsNullOrEmpty(translation) ? null : translation, context, _sourceApp);
+            else _host.Words.Save(word, surface, string.IsNullOrEmpty(translation) ? null : translation, context,
+                _sourceApp);
             Refresh();
             _host.RefreshMenu();
         }, size, Ui.Accent);
@@ -261,7 +282,8 @@ internal sealed class LookupWindow : Window
         }
     }
 
-    private static T Spaced<T>(T e, double top = 0, double left = 0, double bottom = 0, double right = 0) where T : FrameworkElement
+    private static T Spaced<T>(T e, double top = 0, double left = 0, double bottom = 0,
+        double right = 0) where T : FrameworkElement
     {
         e.Margin = new Thickness(left, top, right, bottom);
         return e;

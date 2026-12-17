@@ -80,7 +80,13 @@ internal static class Ui
     {
         var b = new Button
         {
-            Content = new TextBlock { Text = glyph, FontFamily = Icons, FontSize = size, Foreground = color ?? Secondary },
+            Content = new TextBlock
+            {
+                Text = glyph,
+                FontFamily = Icons,
+                FontSize = size,
+                Foreground = color ?? Secondary
+            },
             ToolTip = tooltip,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
@@ -96,7 +102,14 @@ internal static class Ui
     public static Button PillButton(string glyph, string label, Action onClick)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 14, Margin = new Thickness(0, 1, 6, 0) });
+        row.Children.Add(new TextBlock
+        {
+            Text = glyph,
+            FontFamily = Icons,
+            FontSize = 14,
+            Margin = new Thickness(0, 1,
+            6, 0)
+        });
         row.Children.Add(new TextBlock { Text = label });
         var b = new Button
         {
@@ -174,7 +187,8 @@ internal static class Ui
         var (x, y) = origin(size);
         x = Math.Clamp(x, area.Left, Math.Max(area.Left, area.Right - size.w));
         y = Math.Clamp(y, area.Top, Math.Max(area.Top, area.Bottom - size.h));
-        Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
+        Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0,
+            Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
     }
 
     public static bool Ctrl => Keyboard.Modifiers == ModifierKeys.Control;

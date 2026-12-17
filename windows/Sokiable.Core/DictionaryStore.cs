@@ -105,9 +105,11 @@ public sealed partial class DictionaryStore : IDisposable
     {
         var outList = new List<string>();
         void Add(string? s) { if (s is not null && s != surface && !outList.Contains(s)) outList.Add(s); }
-        foreach (var r in _db.Rows("SELECT DISTINCT s.form_of, s.tags FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NOT NULL", surface))
+        foreach (var r in _db.Rows("SELECT DISTINCT s.form_of, s.tags FROM senses s JOIN entries e ON e.id=s.entry_id "
+            + "WHERE e.word_lc=? AND s.form_of IS NOT NULL", surface))
             if (r[0] is { } fo && r[1] is { } tags && InflectionTags.Any(tags.Contains)) Add(fo.ToLowerInvariant());
-        foreach (var r in _db.Rows("SELECT DISTINCT e.word_lc, f.tags FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.form_lc=? AND f.tags IS NOT NULL AND f.tags NOT LIKE 'form_of:%'", surface))
+        foreach (var r in _db.Rows("SELECT DISTINCT e.word_lc, f.tags FROM forms f JOIN entries e ON e.id=f.entry_id "
+            + "WHERE f.form_lc=? AND f.tags IS NOT NULL AND f.tags NOT LIKE 'form_of:%'", surface))
             if (r[1] is { } tags && InflectionTags.Any(tags.Contains)) Add(r[0]);
         return outList;
     }
@@ -130,7 +132,8 @@ public sealed partial class DictionaryStore : IDisposable
         var w = word;
         var seen = new HashSet<string> { w };
         while (!IsRealWord(w)
-               && _db.Scalar("SELECT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NOT NULL LIMIT 1", w)?.ToLowerInvariant() is { } next
+               && _db.Scalar("SELECT s.form_of FROM senses s JOIN entries e ON e.id=s.entry_id "
+                   + "WHERE e.word_lc=? AND s.form_of IS NOT NULL LIMIT 1", w)?.ToLowerInvariant() is { } next
                && seen.Add(next))
             w = next;
         return w;
@@ -141,17 +144,22 @@ public sealed partial class DictionaryStore : IDisposable
     private bool HasEntry(string w) => _db.Scalar("SELECT 1 FROM entries WHERE word_lc=? LIMIT 1", w) is not null;
 
     private bool IsRealWord(string w) =>
-        _db.Scalar("SELECT 1 FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NULL LIMIT 1", w) is not null;
+        _db.Scalar("SELECT 1 FROM senses s JOIN entries e ON e.id=s.entry_id "
+            + "WHERE e.word_lc=? AND s.form_of IS NULL LIMIT 1", w) is not null;
 
     private bool HasTranslation(string w) =>
-        _db.Scalar("SELECT 1 FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? LIMIT 1", w, TargetLanguage) is not null;
+        _db.Scalar("SELECT 1 FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? "
+            + "LIMIT 1", w, TargetLanguage) is not null;
 
     private Lexeme MakeLexeme(string surface, string? baseWord, bool isPhrase)
     {
         if (baseWord is null) return new Lexeme(surface, null, isPhrase, null, [], null);
-        var tr = _db.Rows("SELECT t.word FROM translations t JOIN entries e ON e.id=t.entry_id WHERE e.word_lc=? AND t.lang=? GROUP BY t.word ORDER BY MIN(t.id) LIMIT 4", baseWord, TargetLanguage)
+        var tr = _db.Rows("SELECT t.word FROM translations t JOIN entries e ON e.id=t.entry_id "
+            + "WHERE e.word_lc=? AND t.lang=? GROUP BY t.word ORDER BY MIN(t.id) LIMIT 4", baseWord, TargetLanguage)
             .Select(r => r[0]).OfType<string>().ToList();
-        var g = _db.Rows("SELECT e.pos, s.gloss FROM senses s JOIN entries e ON e.id=s.entry_id WHERE e.word_lc=? AND s.form_of IS NULL ORDER BY (SELECT COUNT(*) FROM translations t WHERE t.entry_id=e.id) DESC, e.id, s.idx LIMIT 1", baseWord)
+        var g = _db.Rows("SELECT e.pos, s.gloss FROM senses s JOIN entries e ON e.id=s.entry_id "
+            + "WHERE e.word_lc=? AND s.form_of IS NULL ORDER BY (SELECT COUNT(*) FROM translations t "
+            + "WHERE t.entry_id=e.id) DESC, e.id, s.idx LIMIT 1", baseWord)
             .FirstOrDefault();
         return new Lexeme(surface, baseWord, isPhrase, g?[0], tr, g?[1]);
     }
@@ -159,20 +167,26 @@ public sealed partial class DictionaryStore : IDisposable
     public WordCard BuildCard(string surface, string headword)
     {
         var blocks = new List<PosBlock>();
-        var entries = _db.Rows("SELECT id, pos, ipa, (SELECT COUNT(*) FROM translations t WHERE t.entry_id=entries.id) AS n FROM entries WHERE word_lc=? ORDER BY n DESC, id", headword);
+        var entries = _db.Rows("SELECT id, pos, ipa, "
+            + "(SELECT COUNT(*) FROM translations t WHERE t.entry_id=entries.id) AS n "
+            + "FROM entries WHERE word_lc=? ORDER BY n DESC, id", headword);
         foreach (var e in entries)
         {
             if (e[0] is not { } id) continue;
             var bySense = new Dictionary<string, List<string>>();
             var loose = new List<string>();
-            foreach (var t in _db.Rows("SELECT sense_id, word FROM translations WHERE entry_id=? AND lang=? ORDER BY id", long.Parse(id), TargetLanguage))
+            foreach (var t in _db.Rows(
+                "SELECT sense_id, word FROM translations WHERE entry_id=? AND lang=? ORDER BY id",
+                long.Parse(id), TargetLanguage))
             {
                 if (t[1] is not { } w) continue;
                 if (t[0] is { } sid) { if (!bySense.TryGetValue(sid, out var l)) bySense[sid] = l = []; l.Add(w); }
                 else if (!loose.Contains(w)) loose.Add(w);
             }
-            var senses = _db.Rows("SELECT id, gloss, example FROM senses WHERE entry_id=? AND form_of IS NULL ORDER BY idx LIMIT 6", long.Parse(id))
-                .Select(s => new SenseInfo(s[1] ?? "", s[2], s[0] is { } k && bySense.TryGetValue(k, out var tr) ? tr : []))
+            var senses = _db.Rows("SELECT id, gloss, example FROM senses WHERE entry_id=? AND form_of IS NULL "
+                + "ORDER BY idx LIMIT 6", long.Parse(id))
+                .Select(s => new SenseInfo(s[1] ?? "", s[2], s[0] is { } k && bySense.TryGetValue(k, out var tr)
+                    ? tr : []))
                 .ToList();
             if (senses.Count == 0 && loose.Count == 0) continue;
             blocks.Add(new PosBlock(e[1] ?? "", e[2], senses, loose));

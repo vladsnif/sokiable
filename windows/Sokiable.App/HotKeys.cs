@@ -11,7 +11,8 @@ internal sealed class HotKeys : IDisposable
 
     public HotKeys()
     {
-        _source = new HwndSource(new HwndSourceParameters("SokiableHotKeys") { ParentWindow = new IntPtr(-3) }); // HWND_MESSAGE
+        // ParentWindow -3 is HWND_MESSAGE: a message-only window.
+        _source = new HwndSource(new HwndSourceParameters("SokiableHotKeys") { ParentWindow = new IntPtr(-3) });
         _source.AddHook(WndProc);
     }
 

@@ -26,7 +26,8 @@ public sealed class Db : IDisposable
             {
                 var row = new string?[r.FieldCount];
                 for (var i = 0; i < r.FieldCount; i++)
-                    row[i] = r.IsDBNull(i) ? null : Convert.ToString(r.GetValue(i), System.Globalization.CultureInfo.InvariantCulture);
+                    row[i] = r.IsDBNull(i) ? null : Convert.ToString(r.GetValue(i),
+                        System.Globalization.CultureInfo.InvariantCulture);
                 rows.Add(row);
             }
             return rows;

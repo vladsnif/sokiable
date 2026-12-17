@@ -13,7 +13,8 @@ public sealed record WordCard(string Surface, string Headword, IReadOnlyList<Pos
         string.Join(", ", Blocks.SelectMany(b => b.Senses.SelectMany(s => s.Tr).Concat(b.OtherTr)).Distinct().Take(3));
 }
 
-public sealed record Lexeme(string Surface, string? Base, bool IsPhrase, string? Pos, IReadOnlyList<string> Tr, string? Gloss);
+public sealed record Lexeme(string Surface, string? Base, bool IsPhrase, string? Pos, IReadOnlyList<string> Tr,
+    string? Gloss);
 
 public abstract record LookupResult
 {

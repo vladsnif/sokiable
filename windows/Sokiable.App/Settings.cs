@@ -28,7 +28,8 @@ internal sealed class Settings
     public void Save()
     {
         Directory.CreateDirectory(Paths.Folder);
-        File.WriteAllText(Paths.Settings, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(Paths.Settings, JsonSerializer.Serialize(this,
+            new JsonSerializerOptions { WriteIndented = true }));
     }
 
     // Launch at login: the per-user Run key, no admin rights needed.

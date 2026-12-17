@@ -55,7 +55,12 @@ internal sealed class ReviewWindow : Window
             top.Children.Add(Ui.Text($"{_queue.Count} left", 11.5, Ui.Secondary));
             root.Children.Add(top);
 
-            var word = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 8) };
+            var word = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 18, 0, 8)
+            };
             word.Children.Add(Ui.Text(card.Word, 30, weight: FontWeights.Bold, wrap: false));
             word.Children.Add(Ui.IconButton(Ui.IconSpeak, "Speak", () => Speaker.Speak(card.Word, slow: true), 18));
             root.Children.Add(word);
@@ -75,10 +80,23 @@ internal sealed class ReviewWindow : Window
                     foreach (var s in block.Senses.Take(3))
                     {
                         i++;
-                        if (s.Tr.Count > 0) senses.Children.Add(Ui.Text(string.Join(", ", s.Tr), 13.5, weight: FontWeights.Medium));
-                        senses.Children.Add(new TextBlock { Text = $"{i}. {s.Gloss}", TextWrapping = TextWrapping.Wrap, FontSize = 13, Foreground = Ui.Secondary, Margin = new Thickness(0, 0, 0, 6) });
+                        if (s.Tr.Count > 0) senses.Children.Add(Ui.Text(string.Join(", ", s.Tr), 13.5,
+                            weight: FontWeights.Medium));
+                        senses.Children.Add(new TextBlock
+                        {
+                            Text = $"{i}. {s.Gloss}",
+                            TextWrapping = TextWrapping.Wrap,
+                            FontSize = 13,
+                            Foreground = Ui.Secondary,
+                            Margin = new Thickness(0, 0, 0, 6)
+                        });
                     }
-                    root.Children.Add(new ScrollViewer { Content = senses, MaxHeight = 170, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+                    root.Children.Add(new ScrollViewer
+                    {
+                        Content = senses,
+                        MaxHeight = 170,
+                        VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+                    });
                 }
             }
             root.Children.Add(new Border { Height = 16 });
@@ -92,7 +110,15 @@ internal sealed class ReviewWindow : Window
         var col = new StackPanel();
         if (!_revealed)
         {
-            var show = new Button { Content = "Show Answer", Padding = new Thickness(0, 6, 0, 6), Background = Ui.Accent, Foreground = System.Windows.Media.Brushes.White, BorderThickness = new Thickness(0), Focusable = false };
+            var show = new Button
+            {
+                Content = "Show Answer",
+                Padding = new Thickness(0, 6, 0, 6),
+                Background = Ui.Accent,
+                Foreground = System.Windows.Media.Brushes.White,
+                BorderThickness = new Thickness(0),
+                Focusable = false
+            };
             show.Click += (_, _) => Reveal();
             col.Children.Add(show);
             col.Children.Add(Centered(Ui.Text("Space to show the answer", 11, Ui.Tertiary)));
@@ -109,8 +135,8 @@ internal sealed class ReviewWindow : Window
                 Content = label,
                 Margin = new Thickness(3, 0, 3, 0),
                 Padding = new Thickness(0, 4, 0, 4),
-                Background = g == Srs.Grade.Again ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFB, 0xE3, 0xE1))
-                           : g == Srs.Grade.Good ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xDC, 0xEB, 0xFA))
+                Background = g == Srs.Grade.Again ? Tint(0xFB, 0xE3, 0xE1)
+                           : g == Srs.Grade.Good ? Tint(0xDC, 0xEB, 0xFA)
                            : Ui.Fill,
                 BorderThickness = new Thickness(0),
                 Focusable = false,
@@ -126,24 +152,52 @@ internal sealed class ReviewWindow : Window
     private UIElement Done()
     {
         var col = new StackPanel { Margin = new Thickness(0, 90, 0, 0) };
-        col.Children.Add(Centered(new TextBlock { Text = "", FontFamily = Ui.Icons, FontSize = 40, Foreground = System.Windows.Media.Brushes.SeaGreen }));
-        col.Children.Add(Centered(Ui.Text(_reviewed == 0 ? "Nothing to review" : "All done for now", 20, weight: FontWeights.Bold)));
+        col.Children.Add(Centered(new TextBlock
+        {
+            Text = "",
+            FontFamily = Ui.Icons,
+            FontSize = 40,
+            Foreground = System.Windows.Media.Brushes.SeaGreen
+        }));
+        col.Children.Add(Centered(Ui.Text(_reviewed == 0 ? "Nothing to review" : "All done for now", 20,
+            weight: FontWeights.Bold)));
         col.Children.Add(Centered(Ui.Text(_reviewed == 0
             ? "Save words from the panel with Ctrl+D, and they will show up here."
             : $"Reviewed {_reviewed} cards. Come back when more are due.", 13, Ui.Secondary)));
-        var close = new Button { Content = "Close", Padding = new Thickness(18, 4, 18, 4), Margin = new Thickness(0, 24, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Focusable = false };
+        var close = new Button
+        {
+            Content = "Close",
+            Padding = new Thickness(18, 4, 18, 4),
+            Margin = new Thickness(0,
+            24, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Focusable = false
+        };
         close.Click += (_, _) => Close();
         col.Children.Add(close);
         return col;
     }
 
+    private static System.Windows.Media.SolidColorBrush Tint(byte r, byte g, byte b) =>
+        new(System.Windows.Media.Color.FromRgb(r, g, b));
+
     private static TextBlock Context(string text, string word)
     {
-        var tb = new TextBlock { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, FontSize = 13.5, Foreground = Ui.Secondary };
+        var tb = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            FontSize = 13.5,
+            Foreground = Ui.Secondary
+        };
         var i = text.IndexOf(word, StringComparison.OrdinalIgnoreCase);
         if (i < 0) { tb.Text = text; return tb; }
         tb.Inlines.Add(new Run(text[..i]));
-        tb.Inlines.Add(new Run(text.Substring(i, word.Length)) { FontWeight = FontWeights.SemiBold, Foreground = Ui.Primary });
+        tb.Inlines.Add(new Run(text.Substring(i, word.Length))
+        {
+            FontWeight = FontWeights.SemiBold,
+            Foreground = Ui.Primary
+        });
         tb.Inlines.Add(new Run(text[(i + word.Length)..]));
         return tb;
     }

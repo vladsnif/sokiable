@@ -62,7 +62,11 @@ internal static partial class Native
     {
         var inputs = new List<INPUT>();
         foreach (var k in keys) inputs.Add(new INPUT { type = INPUT_KEYBOARD, ki = new KEYBDINPUT { wVk = k } });
-        foreach (var k in Enumerable.Reverse(keys)) inputs.Add(new INPUT { type = INPUT_KEYBOARD, ki = new KEYBDINPUT { wVk = k, dwFlags = KEYEVENTF_KEYUP } });
+        foreach (var k in Enumerable.Reverse(keys)) inputs.Add(new INPUT
+        {
+            type = INPUT_KEYBOARD,
+            ki = new KEYBDINPUT { wVk = k, dwFlags = KEYEVENTF_KEYUP }
+        });
         SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
     }
 
