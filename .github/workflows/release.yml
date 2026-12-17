@@ -47,30 +47,15 @@ jobs:
           echo "SOKIABLE_KEYCHAIN=$KC" >> "$GITHUB_ENV"
           echo "signed=cert" >> "$GITHUB_OUTPUT"
 
-      # build-app.sh installs into $HOME/Applications and wants a dictionary, so run it with a
-      # throwaway HOME and an empty placeholder dictionary. The dictionary is never shipped:
-      # it is built on the user's machine (see DATA_LICENSE.md).
-      - name: DEBUG signing
-        if: steps.cert.outputs.signed == 'cert'
-        run: |
-          set +e
-          H=$(security find-identity -p codesigning "$SOKIABLE_KEYCHAIN" | awk '/Sokiable Self-Signed/{print $2; exit}')
-          echo "hash=$H home=$HOME"; security list-keychains -d user; security default-keychain -d user
-          cp /bin/echo "$RUNNER_TEMP/b1"; codesign --force --sign "$H" --keychain "$SOKIABLE_KEYCHAIN" "$RUNNER_TEMP/b1"; echo "real HOME, --keychain: $?"
-          cp /bin/echo "$RUNNER_TEMP/b2"; codesign --force --sign "$H" "$RUNNER_TEMP/b2"; echo "real HOME, no --keychain: $?"
-          mkdir -p "$RUNNER_TEMP/fh"; cp /bin/echo "$RUNNER_TEMP/b3"; HOME="$RUNNER_TEMP/fh" codesign --force --sign "$H" --keychain "$SOKIABLE_KEYCHAIN" "$RUNNER_TEMP/b3"; echo "fake HOME, --keychain: $?"
-          cp /bin/echo "$RUNNER_TEMP/b4"; codesign --force --options runtime --sign "$H" --keychain "$SOKIABLE_KEYCHAIN" --identifier x.y "$RUNNER_TEMP/b4"; echo "real HOME, runtime: $?"
-          exit 0
-
+      # --package builds and signs without installing and without a dictionary (the dictionary is
+      # never shipped: it is built on the user's machine, see DATA_LICENSE.md). Do not override
+      # HOME here: codesign then cannot reach the private key in the temporary keychain.
       - name: Build and sign the .app
-        run: |
-          mkdir -p "$RUNNER_TEMP/home" data
-          touch data/dict.sqlite
-          HOME="$RUNNER_TEMP/home" app/scripts/build-app.sh
+        run: app/scripts/build-app.sh --package "$RUNNER_TEMP/pkg"
 
       - name: Check signature and hardened runtime
         run: |
-          APP="$RUNNER_TEMP/home/Applications/Sokiable.app"
+          APP="$RUNNER_TEMP/pkg/Sokiable.app"
           codesign --verify --strict --verbose=2 "$APP"
           out="$(codesign -dvv "$APP" 2>&1)"
           echo "$out"
@@ -83,7 +68,7 @@ jobs:
       - name: Zip
         run: |
           mkdir -p dist
-          ditto -c -k --keepParent "$RUNNER_TEMP/home/Applications/Sokiable.app" "dist/Sokiable-macos-${REL_VERSION}.zip"
+          ditto -c -k --keepParent "$RUNNER_TEMP/pkg/Sokiable.app" "dist/Sokiable-macos-${REL_VERSION}.zip"
 
       - name: Delete the temporary keychain
         if: always()

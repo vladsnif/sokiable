@@ -2,11 +2,19 @@
 # Builds Sokiable.app, installs it to ~/Applications and puts the dictionary in Application Support.
 #   app/scripts/build-app.sh            # build + install
 #   app/scripts/build-app.sh --run      # ... and (re)launch
+#   app/scripts/build-app.sh --package <dir>   # only build and sign <dir>/Sokiable.app (CI, releases):
+#                                              # no install, no dictionary, the running app is left alone
 set -euo pipefail
 HERE="${0:A:h}"
 APP_DIR="${HERE:h}"
 ROOT="${APP_DIR:h}"
+PACKAGE_DIR=""
+if [[ "${1:-}" == "--package" ]]; then
+  PACKAGE_DIR="${${2:?usage: build-app.sh --package <dir>}:a}"
+  mkdir -p "$PACKAGE_DIR"
+fi
 DEST="$HOME/Applications/Sokiable.app"
+[[ -n "$PACKAGE_DIR" ]] && DEST="$PACKAGE_DIR/Sokiable.app"
 SUPPORT="$HOME/Library/Application Support/Sokiable"
 
 cd "$APP_DIR"
@@ -15,8 +23,10 @@ BIN="$(swift build -c release --show-bin-path)/Sokiable"
 
 # Remember whether it was running, so a rebuild doesn't leave the user without the app.
 WAS_RUNNING=0
-pgrep -x Sokiable >/dev/null && WAS_RUNNING=1
-pkill -x Sokiable 2>/dev/null || true
+if [[ -z "$PACKAGE_DIR" ]]; then
+  pgrep -x Sokiable >/dev/null && WAS_RUNNING=1
+  pkill -x Sokiable 2>/dev/null || true
+fi
 rm -rf "$DEST"
 mkdir -p "$DEST/Contents/MacOS" "$DEST/Contents/Resources"
 cp "$BIN" "$DEST/Contents/MacOS/Sokiable"
@@ -50,6 +60,11 @@ else
   codesign --force --options runtime --sign - --identifier local.sokiable.app "$DEST"
   echo "WARNING: ad-hoc signature: macOS permissions will need re-granting after every rebuild." >&2
   echo "         Run scripts/make-signing-cert.sh once (free, local) to keep them." >&2
+fi
+
+if [[ -n "$PACKAGE_DIR" ]]; then
+  echo "Packaged $DEST"
+  exit 0
 fi
 
 if [[ ! -f "$ROOT/data/dict.sqlite" && ! -f "$SUPPORT/dict.sqlite" ]]; then
