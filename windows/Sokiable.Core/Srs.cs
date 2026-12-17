@@ -19,7 +19,12 @@ public static class Srs
                 n = n with { Reps = 0, Lapses = s.Lapses + 1, Interval = 0, Ease = Math.Max(1.3, s.Ease - 0.2) };
                 return (n, now.AddMinutes(1));   // again in this session
             case Grade.Hard:
-                n = n with { Interval = s.Reps == 0 ? 1 : Math.Max(1, s.Interval * 1.2), Ease = Math.Max(1.3, s.Ease - 0.15) };
+                n = n with
+                {
+                    Interval = s.Reps == 0 ? 1 : Math.Max(1, s.Interval * 1.2),
+                    Ease = Math.Max(1.3,
+                    s.Ease - 0.15)
+                };
                 break;
             case Grade.Good:
                 n = n with { Interval = GoodInterval(s) };

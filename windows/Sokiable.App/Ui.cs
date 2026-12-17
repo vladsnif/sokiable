@@ -67,20 +67,26 @@ internal static class Ui
 
     public static TextBlock Text(string s, double size = 14, Brush? color = null, FontWeight? weight = null,
                                  bool italic = false, bool wrap = true) => new()
-    {
-        Text = s,
-        FontSize = size,
-        Foreground = color ?? Primary,
-        FontWeight = weight ?? FontWeights.Normal,
-        FontStyle = italic ? FontStyles.Italic : FontStyles.Normal,
-        TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
-    };
+                                 {
+                                     Text = s,
+                                     FontSize = size,
+                                     Foreground = color ?? Primary,
+                                     FontWeight = weight ?? FontWeights.Normal,
+                                     FontStyle = italic ? FontStyles.Italic : FontStyles.Normal,
+                                     TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                                 };
 
     public static Button IconButton(string glyph, string tooltip, Action onClick, double size = 16, Brush? color = null)
     {
         var b = new Button
         {
-            Content = new TextBlock { Text = glyph, FontFamily = Icons, FontSize = size, Foreground = color ?? Secondary },
+            Content = new TextBlock
+            {
+                Text = glyph,
+                FontFamily = Icons,
+                FontSize = size,
+                Foreground = color ?? Secondary
+            },
             ToolTip = tooltip,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
@@ -96,7 +102,14 @@ internal static class Ui
     public static Button PillButton(string glyph, string label, Action onClick)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 14, Margin = new Thickness(0, 1, 6, 0) });
+        row.Children.Add(new TextBlock
+        {
+            Text = glyph,
+            FontFamily = Icons,
+            FontSize = 14,
+            Margin = new Thickness(0, 1,
+            6, 0)
+        });
         row.Children.Add(new TextBlock { Text = label });
         var b = new Button
         {
@@ -127,7 +140,7 @@ internal static class Ui
         for (var li = 0; li < lines.Length; li++)
         {
             var line = lines[li].TrimStart('#', ' ');
-            if (line.StartsWith("- ") || line.StartsWith("* ")) line = "• " + line[2..];
+            if (line.StartsWith("- ", StringComparison.Ordinal) || line.StartsWith("* ", StringComparison.Ordinal)) line = "• " + line[2..];
             var parts = line.Split("**");
             for (var i = 0; i < parts.Length; i++)
             {
@@ -174,7 +187,8 @@ internal static class Ui
         var (x, y) = origin(size);
         x = Math.Clamp(x, area.Left, Math.Max(area.Left, area.Right - size.w));
         y = Math.Clamp(y, area.Top, Math.Max(area.Top, area.Bottom - size.h));
-        Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
+        Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0,
+            Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
     }
 
     public static bool Ctrl => Keyboard.Modifiers == ModifierKeys.Control;

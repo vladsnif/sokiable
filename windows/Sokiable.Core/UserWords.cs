@@ -34,7 +34,8 @@ public sealed class UserWords : IDisposable
             """);
     }
 
-    public bool Contains(string word) => _db.Scalar("SELECT 1 FROM words WHERE word=? LIMIT 1", word.ToLowerInvariant()) is not null;
+    public bool Contains(string word) => _db.Scalar("SELECT 1 FROM words WHERE word=? LIMIT 1",
+        word.ToLowerInvariant()) is not null;
 
     public void Save(string word, string? surface, string? translation, string? context, string? app) =>
         _db.Run("INSERT OR IGNORE INTO words(word, surface, translation, context, source_app) VALUES(?,?,?,?,?)",
@@ -46,13 +47,15 @@ public sealed class UserWords : IDisposable
         _db.Run("DELETE FROM reviews WHERE word=?", word.ToLowerInvariant());
     }
 
-    public int Count => int.Parse(_db.Scalar("SELECT COUNT(DISTINCT word) FROM words") ?? "0", CultureInfo.InvariantCulture);
+    public int Count => int.Parse(_db.Scalar("SELECT COUNT(DISTINCT word) FROM words") ?? "0",
+        CultureInfo.InvariantCulture);
 
     /// Words due now; never-reviewed words are due at once, oldest first.
     public List<ReviewCard> DueCards(DateTimeOffset now, int limit = 100) =>
         _db.Rows("""
             SELECT w.word, MAX(w.surface), MAX(w.translation),
-                   (SELECT context FROM words c WHERE c.word = w.word AND c.context IS NOT NULL ORDER BY c.created_at DESC LIMIT 1),
+                   (SELECT context FROM words c WHERE c.word = w.word AND c.context IS NOT NULL
+                    ORDER BY c.created_at DESC LIMIT 1),
                    r.interval, r.ease, r.reps, r.lapses
             FROM words w LEFT JOIN reviews r ON r.word = w.word
             WHERE r.due IS NULL OR r.due <= ?
@@ -83,7 +86,8 @@ public sealed class UserWords : IDisposable
             return "\"" + v.Replace("\"", "\"\"") + "\"";
         }
         var sb = new StringBuilder("word,surface,translation,context,source_app,created_at\n");
-        foreach (var r in _db.Rows("SELECT word, surface, translation, context, source_app, created_at FROM words ORDER BY created_at"))
+        foreach (var r in _db.Rows("SELECT word, surface, translation, context, source_app, created_at FROM words "
+            + "ORDER BY created_at"))
             sb.Append(string.Join(',', r.Select(Esc))).Append('\n');
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));   // BOM so Excel reads UTF-8
     }

@@ -32,7 +32,13 @@ internal sealed class AppHost : IDisposable
                 ? t : Languages.DefaultFor(Store.AvailableLanguages);
         }
 
-        _tray = new WinForms.NotifyIcon { Icon = MakeIcon(), Text = "Sokiable", Visible = true, ContextMenuStrip = BuildMenu() };
+        _tray = new WinForms.NotifyIcon
+        {
+            Icon = MakeIcon(),
+            Text = "Sokiable",
+            Visible = true,
+            ContextMenuStrip = BuildMenu()
+        };
         _tray.MouseClick += (_, e) => { if (e.Button == WinForms.MouseButtons.Left) OpenReview(); };
 
         var failed = new List<string>();
@@ -41,7 +47,9 @@ internal sealed class AppHost : IDisposable
         if (!_hotKeys.Register(ctrlAlt, 'O', LookupRegion)) failed.Add("Ctrl+Alt+O");
         if (!_hotKeys.Register(ctrlAlt, 'R', OpenReview)) failed.Add("Ctrl+Alt+R");
         if (failed.Count > 0)
-            _tray.ShowBalloonTip(5000, "Sokiable", $"{string.Join(", ", failed)} is used by another app. Use the tray menu instead.", WinForms.ToolTipIcon.Warning);
+            _tray.ShowBalloonTip(5000, "Sokiable",
+                $"{string.Join(", ", failed)} is used by another app. Use the tray menu instead.",
+                WinForms.ToolTipIcon.Warning);
 
         if (Store is null) ShowMissingDictionary();
         RefreshMenu();
@@ -67,7 +75,11 @@ internal sealed class AppHost : IDisposable
         try
         {
             var text = await Ocr.RecognizeAsync(image);
-            if (string.IsNullOrWhiteSpace(text)) { Show(new LookupResult.Empty(""), "No text found in the image.", app); return; }
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                Show(new LookupResult.Empty(""), "No text found in the image.", app);
+                return;
+            }
             await Lookup(text, app, "Recognized from the screen");
         }
         catch (Exception ex)
@@ -76,11 +88,8 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    /// Same cap as the macOS app: a huge selection is never analysed or sent to an agent whole.
-    private const int MaxText = 2000;
-
     private async Task Lookup(string text, string? app, string? note) =>
-        Show(await Store!.LookupAsync(text.Length > MaxText ? text[..MaxText] : text), note, app);
+        Show(await Store!.LookupAsync(TextLimit.Truncate(text)), note, app);
 
     private void Show(LookupResult r, string? note, string? app)
     {
@@ -133,7 +142,8 @@ internal sealed class AppHost : IDisposable
         _agentMenu = new WinForms.ToolStripMenuItem("Explain With");
         m.Items.Add(_agentMenu);
         m.Items.Add(Item("Open Sokiable Folder", () => Process.Start("explorer.exe", Paths.Folder)));
-        _loginItem = Item("Launch at Login", () => { Settings.LaunchAtLogin = !Settings.LaunchAtLogin; RefreshMenu(); });
+        _loginItem = Item("Launch at Login",
+            () => { Settings.LaunchAtLogin = !Settings.LaunchAtLogin; RefreshMenu(); });
         m.Items.Add(_loginItem);
         m.Items.Add(new WinForms.ToolStripSeparator());
         m.Items.Add(Item("Quit Sokiable", () => System.Windows.Application.Current.Shutdown()));
@@ -195,7 +205,7 @@ internal sealed class AppHost : IDisposable
         catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "Couldn’t save the file"); }
     }
 
-    private void ShowMissingDictionary()
+    private static void ShowMissingDictionary()
     {
         var r = System.Windows.MessageBox.Show(
             $"Sokiable needs its dictionary file, dict.sqlite, in\n{Paths.Folder}\n\n" +

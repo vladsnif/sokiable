@@ -3,9 +3,9 @@ name: Windows
 on:
   push:
     branches: [main]
-    paths: ["windows/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", ".editorconfig", ".github/workflows/windows.yml"]
   pull_request:
-    paths: ["windows/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", ".editorconfig", ".github/workflows/windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,8 +21,15 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      # CI=true (set by Actions) turns warnings into errors via windows/Directory.Build.props.
+      - name: Restore (locked)
+        run: dotnet restore windows/Sokiable.sln --locked-mode
+
+      - name: Check formatting
+        run: dotnet format windows/Sokiable.sln --no-restore --verify-no-changes
+
       - name: Test core logic
-        run: dotnet test windows/Sokiable.Core.Tests --nologo
+        run: dotnet test windows/Sokiable.Core.Tests --no-restore --nologo
 
       - name: Build Sokiable.exe
         run: >

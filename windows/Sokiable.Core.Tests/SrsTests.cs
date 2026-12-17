@@ -34,7 +34,8 @@ public class SrsTests
         var s = Srs.State.New;
         for (var i = 0; i < 5; i++)
         {
-            Assert.True(Srs.Next(s, Srs.Grade.Easy, Now).Next.Interval > Srs.Next(s, Srs.Grade.Good, Now).Next.Interval);
+            Assert.True(Srs.Next(s, Srs.Grade.Easy, Now).Next.Interval > Srs.Next(s, Srs.Grade.Good,
+                Now).Next.Interval);
             (s, _) = Srs.Next(s, Srs.Grade.Good, Now);
         }
     }
@@ -42,6 +43,7 @@ public class SrsTests
     [Fact]
     public void Labels()
     {
-        Assert.Equal(new[] { "1m", "1d", "1d", "4d" }, Enum.GetValues<Srs.Grade>().Select(g => Srs.Label(Srs.State.New, g)));
+        Assert.Equal(new[] { "1m", "1d", "1d", "4d" }, Enum.GetValues<Srs.Grade>().Select(g => Srs.Label(Srs.State.New,
+            g)));
     }
 }

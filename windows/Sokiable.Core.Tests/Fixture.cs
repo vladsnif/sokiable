@@ -12,9 +12,12 @@ public static class Fixture
         using var c = new SqliteConnection($"Data Source={path}");
         c.Open();
         Exec(c, """
-            CREATE TABLE entries(id INTEGER PRIMARY KEY, word TEXT, word_lc TEXT, pos TEXT, ipa TEXT, is_phrase INTEGER);
-            CREATE TABLE senses(id INTEGER PRIMARY KEY, entry_id INTEGER, idx INTEGER, gloss TEXT, tags TEXT, example TEXT, form_of TEXT);
-            CREATE TABLE translations(id INTEGER PRIMARY KEY, entry_id INTEGER, sense_id INTEGER, sense_hint TEXT, lang TEXT, word TEXT, tags TEXT);
+            CREATE TABLE entries(id INTEGER PRIMARY KEY, word TEXT, word_lc TEXT, pos TEXT, ipa TEXT,
+              is_phrase INTEGER);
+            CREATE TABLE senses(id INTEGER PRIMARY KEY, entry_id INTEGER, idx INTEGER, gloss TEXT, tags TEXT,
+              example TEXT, form_of TEXT);
+            CREATE TABLE translations(id INTEGER PRIMARY KEY, entry_id INTEGER, sense_id INTEGER, sense_hint TEXT,
+              lang TEXT, word TEXT, tags TEXT);
             CREATE TABLE forms(form_lc TEXT, entry_id INTEGER, tags TEXT);
             CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
             INSERT INTO meta VALUES('langs','de,uk');
