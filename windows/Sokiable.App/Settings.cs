@@ -4,12 +4,13 @@ using Sokiable.Core;
 
 namespace Sokiable.App;
 
-/// %LOCALAPPDATA%\Sokiable: dict.sqlite, user.sqlite, settings.json.
+/// %LOCALAPPDATA%\Sokiable: user.sqlite, settings.json and optionally a dict.sqlite the user built.
 internal static class Paths
 {
     public static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sokiable");
-    public static string Dictionary => Path.Combine(Folder, "dict.sqlite");
+    /// The user's dict.sqlite if there is one, else the one next to Sokiable.exe (release zip).
+    public static string Dictionary => DictionaryLocation.Resolve(Folder, AppContext.BaseDirectory);
     public static string UserWords => Path.Combine(Folder, "user.sqlite");
     public static string Settings => Path.Combine(Folder, "settings.json");
 }

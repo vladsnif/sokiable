@@ -1,7 +1,7 @@
 name: Release
 
-# A tag `v*` builds both platforms, writes SHA256SUMS, attests provenance and creates a DRAFT release.
-# A manual run does the same but only uploads workflow artifacts: it never creates a release.
+# A tag `v*` builds the dictionary and both platforms, writes SHA256SUMS, attests provenance and creates
+# a DRAFT release. A manual run does the same but only uploads workflow artifacts: it never creates a release.
 on:
   push:
     tags: ["v*"]
@@ -11,7 +11,30 @@ permissions:
   contents: read
 
 jobs:
+  # Built once from the current kaikki.org dump and bundled into both apps, so a download works out of
+  # the box. The data is CC BY-SA 4.0: DATA_LICENSE.md ships next to it in every package.
+  dictionary:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Build dict.sqlite
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+          scripts/fetch-dict.sh
+          ls -l data/dict.sqlite
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dictionary
+          path: data/dict.sqlite
+          if-no-files-found: error
+          retention-days: 3
+
   macos:
+    needs: dictionary
     runs-on: macos-15
     permissions:
       contents: read
@@ -20,6 +43,11 @@ jobs:
       CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dictionary
+          path: ${{ runner.temp }}/dict
 
       - name: Import the signing certificate into a temporary keychain
         id: cert
@@ -46,11 +74,11 @@ jobs:
           echo "SOKIABLE_KEYCHAIN=$KC" >> "$GITHUB_ENV"
           echo "signed=cert" >> "$GITHUB_OUTPUT"
 
-      # --package builds and signs without installing and without a dictionary (the dictionary is
-      # never shipped: it is built on the user's machine, see DATA_LICENSE.md). Do not override
-      # HOME here: codesign then cannot reach the private key in the temporary keychain.
+      # --package builds and signs without installing; SOKIABLE_BUNDLE_DICT puts the dictionary inside
+      # the bundle, so the signature covers it. Do not override HOME here: codesign then cannot reach
+      # the private key in the temporary keychain.
       - name: Build and sign the .app
-        run: app/scripts/build-app.sh --package "$RUNNER_TEMP/pkg"
+        run: SOKIABLE_BUNDLE_DICT="$RUNNER_TEMP/dict/dict.sqlite" app/scripts/build-app.sh --package "$RUNNER_TEMP/pkg"
 
       - name: Check signature and hardened runtime
         run: |
@@ -59,13 +87,16 @@ jobs:
           out="$(codesign -dvv "$APP" 2>&1)"
           echo "$out"
           echo "$out" | grep -q "runtime"
+          test -s "$APP/Contents/Resources/dict.sqlite"
+          "$APP/Contents/MacOS/Sokiable" --lookup "gave up" | grep -q "give up"
           codesign -d -r- "$APP" 2>&1 | grep designated
           if [ "${{ steps.cert.outputs.signed }}" = "cert" ]; then
             echo "$out" | grep -q "Authority=Sokiable Self-Signed"
           fi
 
       # File names carry no version, so https://github.com/<repo>/releases/latest/download/<name>
-      # (used by the website) always points at the newest release.
+      # (used by the website) always points at the newest release. ULMO (LZMA) makes the disk image
+      # about a third smaller than UDZO; it needs macOS 10.15+, below the app's own minimum.
       - name: Zip and disk image
         run: |
           APP="$RUNNER_TEMP/pkg/Sokiable.app"
@@ -73,7 +104,7 @@ jobs:
           ditto -c -k --keepParent "$APP" dist/Sokiable-macos.zip
           ditto "$APP" "$RUNNER_TEMP/dmg/Sokiable.app"
           ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
-          hdiutil create -volname Sokiable -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO -ov \
+          hdiutil create -volname Sokiable -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format ULMO -ov \
             dist/Sokiable-macos.dmg
           if [ "${{ steps.cert.outputs.signed }}" = "cert" ]; then
             H="$(security find-identity -p codesigning "$SOKIABLE_KEYCHAIN" | awk '/"Sokiable Self-Signed"/ {print $2; exit}')"
@@ -98,11 +129,17 @@ jobs:
           if-no-files-found: error
 
   windows:
+    needs: dictionary
     runs-on: windows-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dictionary
+          path: dict
 
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
@@ -117,16 +154,23 @@ jobs:
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -o out
 
-      - name: Name the file
+      # The zip is what most people want: Sokiable.exe finds dict.sqlite next to itself. The bare exe
+      # is for updating an existing install without downloading the dictionary again.
+      - name: Zip with the dictionary
         shell: bash
         run: |
-          mkdir dist
+          mkdir -p dist pkg/Sokiable
           cp out/Sokiable.exe dist/Sokiable-windows-x64.exe
+          cp out/Sokiable.exe dict/dict.sqlite DATA_LICENSE.md pkg/Sokiable/
+          (cd pkg && 7z a -tzip -mx=9 ../dist/Sokiable-windows-x64.zip Sokiable >/dev/null)
+          7z l dist/Sokiable-windows-x64.zip
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows
-          path: dist/*.exe
+          path: |
+            dist/Sokiable-windows-x64.exe
+            dist/Sokiable-windows-x64.zip
           if-no-files-found: error
 
   publish:

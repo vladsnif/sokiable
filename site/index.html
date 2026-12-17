@@ -150,9 +150,9 @@
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.09 1.75-.96 2.79 1.02.08 2.05-.52 2.68-1.27z"/></svg>
             <span><span class="en">Download for Mac</span><span class="uk">Завантажити для Mac</span> <small>.dmg</small></span>
           </a>
-          <a class="btn" id="dl-win" href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe">
+          <a class="btn" id="dl-win" href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.zip">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.3H3V5.1zm0 13.8 7.4 1.1v-7.2H3v6.1zM11.3 3.9 21 2.5v8.8h-9.7V3.9zm0 16.2 9.7 1.4v-8.7h-9.7v7.3z"/></svg>
-            <span><span class="en">Download for Windows</span><span class="uk">Завантажити для Windows</span> <small>.exe</small></span>
+            <span><span class="en">Download for Windows</span><span class="uk">Завантажити для Windows</span> <small>.zip</small></span>
           </a>
         </div>
         <p class="meta">
@@ -232,8 +232,8 @@
     <section id="install" aria-labelledby="inst">
       <h2 id="inst"><span class="en">Install</span><span class="uk">Встановлення</span></h2>
       <p class="lead">
-        <span class="en">Sokiable is free and has no budget for paid code signing, so your system will warn you once. The dictionary (about 450 MB) is built on your machine from Wiktionary.</span>
-        <span class="uk">Sokiable безкоштовний і не має бюджету на платний підпис коду, тож система один раз попередить. Словник (близько 450 МБ) збирається на твоєму комп'ютері з Wiktionary.</span>
+        <span class="en">Sokiable is free and has no budget for paid code signing, so your system will warn you once. The download includes the dictionary (built from Wiktionary), so there is nothing else to set up.</span>
+        <span class="uk">Sokiable безкоштовний і не має бюджету на платний підпис коду, тож система один раз попередить. Словник (з Wiktionary) уже всередині, більше нічого налаштовувати не треба.</span>
       </p>
       <div class="platforms">
         <div class="platform">
@@ -242,12 +242,6 @@
           <ol class="steps">
             <li><b><span class="en">Install the app</span><span class="uk">Встанови застосунок</span></b>
               <p><span class="en">Open <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> and drag Sokiable to Applications.</span><span class="uk">Відкрий <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> і перетягни Sokiable в Applications.</span></p></li>
-            <li><b><span class="en">Build the dictionary</span><span class="uk">Збери словник</span></b>
-              <p><span class="en">Needs Python 3 and about 1.3 GB free while building:</span><span class="uk">Потрібен Python 3 і близько 1,3 ГБ вільного місця під час збірки:</span></p>
-              <pre>git clone https://github.com/vladsnif/sokiable.git
-cd sokiable &amp;&amp; scripts/fetch-dict.sh
-mkdir -p ~/Library/Application\ Support/Sokiable
-cp data/dict.sqlite ~/Library/Application\ Support/Sokiable/</pre></li>
             <li><b><span class="en">First launch</span><span class="uk">Перший запуск</span></b>
               <p><span class="en">If macOS blocks it: System Settings → Privacy &amp; Security → <i>Open Anyway</i>. Then allow <i>Accessibility</i> so the hotkey can read selected text.</span><span class="uk">Якщо macOS блокує: Системні параметри → Приватність і безпека → <i>Відкрити все одно</i>. Потім дозволь <i>Універсальний доступ</i>, щоб гаряча клавіша могла читати виділений текст.</span></p></li>
           </ol>
@@ -256,19 +250,14 @@ cp data/dict.sqlite ~/Library/Application\ Support/Sokiable/</pre></li>
           <h3>Windows <span class="tag">PREVIEW</span></h3>
           <p class="req"><span class="en">Windows 10 (2004) or later, x64</span><span class="uk">Windows 10 (2004) або новіша, x64</span></p>
           <ol class="steps">
-            <li><b><span class="en">Download the app</span><span class="uk">Завантаж застосунок</span></b>
-              <p><span class="en"><a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe">Sokiable-windows-x64.exe</a> is one self-contained file, no installer.</span><span class="uk"><a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe">Sokiable-windows-x64.exe</a> — один самодостатній файл, без інсталятора.</span></p></li>
-            <li><b><span class="en">Build the dictionary</span><span class="uk">Збери словник</span></b>
-              <p><span class="en">Needs Python 3. In PowerShell, inside a clone of the repository:</span><span class="uk">Потрібен Python 3. У PowerShell, у клоні репозиторію:</span></p>
-              <pre>git clone https://github.com/vladsnif/sokiable.git
-cd sokiable
-powershell -ExecutionPolicy Bypass -File scripts\fetch-dict.ps1</pre></li>
+            <li><b><span class="en">Unzip the app</span><span class="uk">Розпакуй застосунок</span></b>
+              <p><span class="en">Unzip <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.zip">Sokiable-windows-x64.zip</a> anywhere (for example into Documents) and keep the files together: no installer.</span><span class="uk">Розпакуй <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.zip">Sokiable-windows-x64.zip</a> куди завгодно (наприклад, у Документи) і тримай файли разом: інсталятора немає.</span></p></li>
             <li><b><span class="en">First launch</span><span class="uk">Перший запуск</span></b>
-              <p><span class="en">In the SmartScreen dialog choose <i>More info → Run anyway</i>. Sokiable lives in the tray; press <kbd>Ctrl+Alt+T</kbd> on selected text.</span><span class="uk">У вікні SmartScreen обери <i>Докладніше → Виконати в будь-якому разі</i>. Sokiable живе в треї; натисни <kbd>Ctrl+Alt+T</kbd> на виділеному тексті.</span></p></li>
+              <p><span class="en">In the SmartScreen dialog choose <i>More info → Run anyway</i>. Run <i>Sokiable.exe</i>; it lives in the tray. Press <kbd>Ctrl+Alt+T</kbd> on selected text.</span><span class="uk">У вікні SmartScreen обери <i>Докладніше → Виконати в будь-якому разі</i>. Запусти <i>Sokiable.exe</i>, він живе в треї. Натисни <kbd>Ctrl+Alt+T</kbd> на виділеному тексті.</span></p></li>
           </ol>
         </div>
       </div>
-      <p class="note"><span class="en">Prefer to build the app from source too? See the <a href="https://github.com/vladsnif/sokiable#install">README</a>.</span><span class="uk">Хочеш зібрати й сам застосунок з коду? Дивись <a href="https://github.com/vladsnif/sokiable/blob/main/README.uk.md">README</a>.</span></p>
+      <p class="note"><span class="en">Want to build the app or a dictionary with other languages yourself? See the <a href="https://github.com/vladsnif/sokiable#install">README</a>.</span><span class="uk">Хочеш сам зібрати застосунок чи словник з іншими мовами? Дивись <a href="https://github.com/vladsnif/sokiable/blob/main/README.uk.md">README</a>.</span></p>
     </section>
 
     <section aria-labelledby="ver">
@@ -329,7 +318,7 @@ shasum -a 256 -c SHA256SUMS --ignore-missing</pre>
         return ' · ' + (m < 10 ? m.toFixed(1) : Math.round(m)) + ' MB';
       };
       document.querySelector('#dl-mac small').textContent = '.dmg' + mb('Sokiable-macos.dmg');
-      document.querySelector('#dl-win small').textContent = '.exe' + mb('Sokiable-windows-x64.exe');
+      document.querySelector('#dl-win small').textContent = '.zip' + mb('Sokiable-windows-x64.zip');
       const date = new Date(rel.published_at).toISOString().slice(0, 10);
       document.getElementById('release-line').textContent = rel.tag_name + ' · ' + date;
     })

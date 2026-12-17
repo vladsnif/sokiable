@@ -16,9 +16,15 @@ let supportDir: URL = {
     return u
 }()
 
+/// The dictionary to open: one the user built or copied (Application Support) wins over the one
+/// shipped inside the app bundle by releases.
+let dictionaryPath: String = DictionaryLocation.resolve(
+    userFolder: supportDir, bundledFolder: Bundle.main.resourceURL
+).path
+
 // Headless check without UI:  Sokiable --lookup "She gave up smoking."
 if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--lookup" {
-    let store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path)
+    let store = try DictionaryStore(path: dictionaryPath)
     for text in CommandLine.arguments.dropFirst(2) {
         switch store.analyze(text) {
         case .word(let c):
@@ -48,7 +54,7 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--lookup" {
 
 // OCR + lookup without UI:  Sokiable --ocr image.png
 if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--ocr" {
-    let store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path)
+    let store = try DictionaryStore(path: dictionaryPath)
     ImageText.recognize(url: URL(fileURLWithPath: CommandLine.arguments[2])) { text in
         print("TEXT: \(text)")
         switch store.analyze(text) {
@@ -64,7 +70,7 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--ocr" {
 
 // Render the panel to a PNG (dev check of the layout):  Sokiable --snapshot out.png "text" ["machine translation"]
 if CommandLine.arguments.count >= 4, CommandLine.arguments[1] == "--snapshot" {
-    let store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path)
+    let store = try DictionaryStore(path: dictionaryPath)
     let model = LookupModel()
     model.show(store.analyze(CommandLine.arguments[3]))
     model.translating = false
@@ -100,12 +106,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var review: ReviewWindowController?
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        do { store = try DictionaryStore(path: supportDir.appendingPathComponent("dict.sqlite").path) } catch {
+        do { store = try DictionaryStore(path: dictionaryPath) } catch {
             alert(
                 "Dictionary not found",
                 """
-                Put dict.sqlite into \(supportDir.path) (scripts/build-app.sh does \
-                this).\n\n\(error.localizedDescription)
+                Download Sokiable from vladsnif.github.io/sokiable (the release includes the \
+                dictionary), or put a dict.sqlite you built into \(supportDir.path).\n\n\(error.localizedDescription)
                 """
             )
         }
