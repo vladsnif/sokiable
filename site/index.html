@@ -88,7 +88,7 @@
   .shots img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: block; }
   .shots figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
 
-  .platforms { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .platforms { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
   .platform { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 26px; }
   .platform h3 { margin: 0 0 4px; font-size: 22px; display: flex; align-items: center; gap: 10px; }
   .platform .req { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
@@ -100,6 +100,10 @@
   ol.steps p { margin: 2px 0 0; color: var(--muted); font-size: 15.5px; }
   pre { margin: 8px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); overflow-x: auto; font: 13.5px/1.5 var(--mono); color: var(--ink); }
   code { font-family: var(--mono); font-size: 0.9em; }
+  .cmd { margin-top: 8px; display: flex; flex-direction: column; align-items: flex-end; }
+  .cmd pre { align-self: stretch; margin-top: 6px; font-size: 12.5px; }
+  .copy { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: 600 12.5px var(--sans); padding: 5px 10px; cursor: pointer; }
+  .copy:hover { border-color: var(--ink); }
   .note { margin-top: 18px; font-size: 14px; color: var(--muted); }
 
   .verify { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
@@ -110,7 +114,7 @@
   @media (max-width: 900px) {
     .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 24px; }
     .features, .shots { grid-template-columns: 1fr 1fr; }
-    .platforms, .verify { grid-template-columns: 1fr; }
+    .platforms, .verify { grid-template-columns: minmax(0, 1fr); }
     nav .opt { display: none; }
   }
   @media (max-width: 560px) {
@@ -157,6 +161,7 @@
         </div>
         <p class="meta">
           <span id="release-line"><span class="en">Latest release</span><span class="uk">Останній реліз</span></span> ·
+          <a href="#install"><span class="en">Mac: install from Terminal, no warning</span><span class="uk">Mac: встановлення через Термінал без попередження</span></a> ·
           <a href="https://github.com/vladsnif/sokiable/releases/latest"><span class="en">all files and notes</span><span class="uk">усі файли й нотатки</span></a> ·
           <span class="en">free, MIT</span><span class="uk">безкоштовно, MIT</span>
         </p>
@@ -232,18 +237,25 @@
     <section id="install" aria-labelledby="inst">
       <h2 id="inst"><span class="en">Install</span><span class="uk">Встановлення</span></h2>
       <p class="lead">
-        <span class="en">Sokiable is free and has no budget for paid code signing, so your system will warn you once. The download includes the dictionary (built from Wiktionary), so there is nothing else to set up.</span>
-        <span class="uk">Sokiable безкоштовний і не має бюджету на платний підпис коду, тож система один раз попередить. Словник (з Wiktionary) уже всередині, більше нічого налаштовувати не треба.</span>
+        <span class="en">Sokiable is free and has no budget for paid code signing, so a downloaded app gets a one-time system warning. The download includes the dictionary (built from Wiktionary), so there is nothing else to set up.</span>
+        <span class="uk">Sokiable безкоштовний і не має бюджету на платний підпис коду, тож на скачаний застосунок система один раз попередить. Словник (з Wiktionary) уже всередині, більше нічого налаштовувати не треба.</span>
       </p>
       <div class="platforms">
         <div class="platform">
           <h3>macOS</h3>
           <p class="req"><span class="en">macOS 15 or later</span><span class="uk">macOS 15 або новіша</span></p>
           <ol class="steps">
-            <li><b><span class="en">Install the app</span><span class="uk">Встанови застосунок</span></b>
-              <p><span class="en">Open <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> and drag Sokiable to Applications.</span><span class="uk">Відкрий <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> і перетягни Sokiable в Applications.</span></p></li>
-            <li><b><span class="en">First launch</span><span class="uk">Перший запуск</span></b>
-              <p><span class="en">If macOS blocks it: System Settings → Privacy &amp; Security → <i>Open Anyway</i>. Then allow <i>Accessibility</i> so the hotkey can read selected text.</span><span class="uk">Якщо macOS блокує: Системні параметри → Приватність і безпека → <i>Відкрити все одно</i>. Потім дозволь <i>Універсальний доступ</i>, щоб гаряча клавіша могла читати виділений текст.</span></p></li>
+            <li><b><span class="en">Install from Terminal (no warning)</span><span class="uk">Встанови через Термінал (без попередження)</span></b>
+              <p><span class="en">Paste this into Terminal. It downloads the latest release, puts Sokiable in Applications and starts it. Files fetched by <code>curl</code> are not marked as downloaded from the web, so macOS does not stop the app.</span><span class="uk">Встав це в Термінал. Команда скачує останній реліз, кладе Sokiable в Applications і запускає його. Файли, скачані через <code>curl</code>, не позначаються як завантажені з інтернету, тож macOS не зупиняє застосунок.</span></p>
+              <div class="cmd"><button type="button" class="copy" data-copy="mac-cmd"><span class="en">Copy</span><span class="uk">Копіювати</span></button><pre id="mac-cmd">curl -fL -o /tmp/Sokiable.zip https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.zip \
+  &amp;&amp; (pkill -x Sokiable || true) &amp;&amp; rm -rf /Applications/Sokiable.app \
+  &amp;&amp; ditto -xk /tmp/Sokiable.zip /Applications &amp;&amp; rm /tmp/Sokiable.zip \
+  &amp;&amp; open /Applications/Sokiable.app</pre></div>
+              <p><span class="en">Run the same command again to update.</span><span class="uk">Щоб оновити, запусти ту саму команду ще раз.</span></p></li>
+            <li><b><span class="en">Or use the DMG</span><span class="uk">Або через DMG</span></b>
+              <p><span class="en">Open <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> and drag Sokiable to Applications. On first launch macOS blocks it: System Settings → Privacy &amp; Security → <i>Open Anyway</i>.</span><span class="uk">Відкрий <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> і перетягни Sokiable в Applications. Під час першого запуску macOS його заблокує: Системні параметри → Приватність і безпека → <i>Відкрити все одно</i>.</span></p></li>
+            <li><b><span class="en">Allow Accessibility</span><span class="uk">Дозволь Універсальний доступ</span></b>
+              <p><span class="en">When asked, allow <i>Accessibility</i> so the hotkey can read selected text.</span><span class="uk">Коли попросить, дозволь <i>Універсальний доступ</i>, щоб гаряча клавіша могла читати виділений текст.</span></p></li>
           </ol>
         </div>
         <div class="platform">
@@ -298,6 +310,16 @@ shasum -a 256 -c SHA256SUMS --ignore-missing</pre>
   try { saved = localStorage.getItem('sokiable-lang'); } catch (e) {}
   setLang(saved || ((navigator.language || '').toLowerCase().startsWith('uk') ? 'uk' : 'en'));
   document.querySelectorAll('[data-set-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setLang)));
+
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+    const text = document.getElementById(b.dataset.copy).textContent;
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const old = b.innerHTML;
+      b.innerHTML = '<span class="en">Copied</span><span class="uk">Скопійовано</span>';
+      setTimeout(() => { b.innerHTML = old; }, 1500);
+    }).catch(() => {});
+  }));
 
   // Put the visitor's platform first.
   const ua = navigator.userAgent || '';

@@ -39,7 +39,16 @@ gh attestation verify Sokiable-macos.dmg --repo vladsnif/sokiable
 shasum -a 256 -c SHA256SUMS --ignore-missing
 ```
 
-- **macOS:** Системні параметри → Приватність і безпека → **Відкрити все одно**.
+- **macOS через Термінал (без попередження):** файли, скачані через `curl`, не позначаються як завантажені з інтернету, тож Gatekeeper не зупиняє застосунок. Команда встановлює або оновлює Sokiable в Applications і запускає його:
+
+  ```bash
+  curl -fL -o /tmp/Sokiable.zip https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.zip \
+    && (pkill -x Sokiable || true) && rm -rf /Applications/Sokiable.app \
+    && ditto -xk /tmp/Sokiable.zip /Applications && rm /tmp/Sokiable.zip \
+    && open /Applications/Sokiable.app
+  ```
+
+- **macOS через DMG:** відкрий DMG, перетягни Sokiable в Applications, спробуй запустити, потім Системні параметри → Приватність і безпека → **Відкрити все одно**.
 - **Windows:** запусти `Sokiable-windows-x64.exe`, у SmartScreen натисни **Докладніше → Виконати в будь-якому разі**.
 
 Не вимикай Gatekeeper чи SmartScreen загалом. Підпис офіційної збірки macOS: `codesign -dvv ~/Applications/Sokiable.app` має показати `Authority=Sokiable Self-Signed`.
