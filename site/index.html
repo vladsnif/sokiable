@@ -150,9 +150,9 @@
           <span class="uk">Офлайн-словник англійської, що відкривається гарячою клавішею. Виділи текст у будь-якому застосунку, натисни <kbd>⌃⌥T</kbd> на Mac або <kbd>Ctrl+Alt+T</kbd> на Windows і побач переклад, усі значення та вимову.</span>
         </p>
         <div class="downloads" id="downloads">
-          <a class="btn primary" id="dl-mac" href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">
+          <a class="btn primary" id="dl-mac" href="#mac">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.09 1.75-.96 2.79 1.02.08 2.05-.52 2.68-1.27z"/></svg>
-            <span><span class="en">Download for Mac</span><span class="uk">Завантажити для Mac</span> <small>.dmg</small></span>
+            <span><span class="en">Install on Mac</span><span class="uk">Встановити на Mac</span> <small><span class="en">Terminal</span><span class="uk">Термінал</span></small></span>
           </a>
           <a class="btn" id="dl-win" href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-windows-x64.exe">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.3H3V5.1zm0 13.8 7.4 1.1v-7.2H3v6.1zM11.3 3.9 21 2.5v8.8h-9.7V3.9zm0 16.2 9.7 1.4v-8.7h-9.7v7.3z"/></svg>
@@ -161,7 +161,6 @@
         </div>
         <p class="meta">
           <span id="release-line"><span class="en">Latest release</span><span class="uk">Останній реліз</span></span> ·
-          <a href="#install"><span class="en">Mac: install from Terminal, no warning</span><span class="uk">Mac: встановлення через Термінал без попередження</span></a> ·
           <a href="https://github.com/vladsnif/sokiable/releases/latest"><span class="en">all files and notes</span><span class="uk">усі файли й нотатки</span></a> ·
           <span class="en">free, MIT</span><span class="uk">безкоштовно, MIT</span>
         </p>
@@ -237,23 +236,21 @@
     <section id="install" aria-labelledby="inst">
       <h2 id="inst"><span class="en">Install</span><span class="uk">Встановлення</span></h2>
       <p class="lead">
-        <span class="en">Sokiable is free and has no budget for paid code signing, so a downloaded app gets a one-time system warning. The download includes the dictionary (built from Wiktionary), so there is nothing else to set up.</span>
-        <span class="uk">Sokiable безкоштовний і не має бюджету на платний підпис коду, тож на скачаний застосунок система один раз попередить. Словник (з Wiktionary) уже всередині, більше нічого налаштовувати не треба.</span>
+        <span class="en">Sokiable is free and has no budget for paid code signing. On Mac one Terminal command installs it with no system warning; Windows warns you once. The dictionary (built from Wiktionary) is included, so there is nothing else to set up.</span>
+        <span class="uk">Sokiable безкоштовний і не має бюджету на платний підпис коду. На Mac одна команда в Терміналі встановлює його без попереджень системи; Windows один раз попередить. Словник (з Wiktionary) уже всередині, більше нічого налаштовувати не треба.</span>
       </p>
       <div class="platforms">
-        <div class="platform">
+        <div class="platform" id="mac">
           <h3>macOS</h3>
           <p class="req"><span class="en">macOS 15 or later</span><span class="uk">macOS 15 або новіша</span></p>
           <ol class="steps">
-            <li><b><span class="en">Install from Terminal (no warning)</span><span class="uk">Встанови через Термінал (без попередження)</span></b>
-              <p><span class="en">Paste this into Terminal. It downloads the latest release, puts Sokiable in Applications and starts it. Files fetched by <code>curl</code> are not marked as downloaded from the web, so macOS does not stop the app.</span><span class="uk">Встав це в Термінал. Команда скачує останній реліз, кладе Sokiable в Applications і запускає його. Файли, скачані через <code>curl</code>, не позначаються як завантажені з інтернету, тож macOS не зупиняє застосунок.</span></p>
+            <li><b><span class="en">Install from Terminal</span><span class="uk">Встанови через Термінал</span></b>
+              <p><span class="en">Open Terminal (⌘ Space, type “Terminal”), paste this and press Return. It downloads the latest release, puts Sokiable in Applications and starts it. Files fetched by <code>curl</code> are not marked as downloaded from the web, so macOS does not stop the app.</span><span class="uk">Відкрий Термінал (⌘ Пробіл, введи «Термінал»), встав це й натисни Return. Команда скачує останній реліз, кладе Sokiable в Applications і запускає його. Файли, скачані через <code>curl</code>, не позначаються як завантажені з інтернету, тож macOS не зупиняє застосунок.</span></p>
               <div class="cmd"><button type="button" class="copy" data-copy="mac-cmd"><span class="en">Copy</span><span class="uk">Копіювати</span></button><pre id="mac-cmd">curl -fL -o /tmp/Sokiable.zip https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.zip \
   &amp;&amp; (pkill -x Sokiable || true) &amp;&amp; rm -rf /Applications/Sokiable.app \
   &amp;&amp; ditto -xk /tmp/Sokiable.zip /Applications &amp;&amp; rm /tmp/Sokiable.zip \
   &amp;&amp; open /Applications/Sokiable.app</pre></div>
               <p><span class="en">Run the same command again to update.</span><span class="uk">Щоб оновити, запусти ту саму команду ще раз.</span></p></li>
-            <li><b><span class="en">Or use the DMG</span><span class="uk">Або через DMG</span></b>
-              <p><span class="en">Open <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> and drag Sokiable to Applications. On first launch macOS blocks it: System Settings → Privacy &amp; Security → <i>Open Anyway</i>.</span><span class="uk">Відкрий <a href="https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.dmg">Sokiable-macos.dmg</a> і перетягни Sokiable в Applications. Під час першого запуску macOS його заблокує: Системні параметри → Приватність і безпека → <i>Відкрити все одно</i>.</span></p></li>
             <li><b><span class="en">Allow Accessibility</span><span class="uk">Дозволь Універсальний доступ</span></b>
               <p><span class="en">When asked, allow <i>Accessibility</i> so the hotkey can read selected text.</span><span class="uk">Коли попросить, дозволь <i>Універсальний доступ</i>, щоб гаряча клавіша могла читати виділений текст.</span></p></li>
           </ol>
@@ -282,7 +279,7 @@
           </p>
         </div>
         <div>
-          <pre>gh attestation verify Sokiable-macos.dmg --repo vladsnif/sokiable
+          <pre>gh attestation verify Sokiable-macos.zip --repo vladsnif/sokiable
 shasum -a 256 -c SHA256SUMS --ignore-missing</pre>
           <p class="note"><span class="en">Mac builds are signed with the project's self-signed certificate. SHA-256 fingerprint:</span><span class="uk">Збірки для Mac підписані самопідписаним сертифікатом проєкту. Відбиток SHA-256:</span></p>
           <div class="fpr">DE:EA:75:CA:44:AB:8D:FB:BF:03:EC:5A:9D:57:D3:1F:8B:A6:05:1B:CB:E8:7E:02:07:42:7F:EB:00:A6:08:CA</div>
@@ -339,7 +336,6 @@ shasum -a 256 -c SHA256SUMS --ignore-missing</pre>
         const m = a.size / 1048576;
         return ' · ' + (m < 10 ? m.toFixed(1) : Math.round(m)) + ' MB';
       };
-      document.querySelector('#dl-mac small').textContent = '.dmg' + mb('Sokiable-macos.dmg');
       document.querySelector('#dl-win small').textContent = '.exe' + mb('Sokiable-windows-x64.exe');
       const date = new Date(rel.published_at).toISOString().slice(0, 10);
       document.getElementById('release-line').textContent = rel.tag_name + ' · ' + date;
