@@ -109,8 +109,18 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 
 The attestation proves the file was built by this repository's GitHub workflow.
 
-- **macOS:** open the DMG, drag `Sokiable.app` to Applications, try to open it, then go to System Settings →
-  Privacy & Security and click **Open Anyway** next to the Sokiable message.
+- **macOS, from Terminal (no warning):** files fetched by `curl` are not marked as downloaded from the
+  web, so Gatekeeper does not stop the app. This installs or updates Sokiable in Applications and starts it:
+
+  ```bash
+  curl -fL -o /tmp/Sokiable.zip https://github.com/vladsnif/sokiable/releases/latest/download/Sokiable-macos.zip \
+    && (pkill -x Sokiable || true) && rm -rf /Applications/Sokiable.app \
+    && ditto -xk /tmp/Sokiable.zip /Applications && rm /tmp/Sokiable.zip \
+    && open /Applications/Sokiable.app
+  ```
+
+- **macOS, from the DMG:** open the DMG, drag `Sokiable.app` to Applications, try to open it, then go to
+  System Settings → Privacy & Security and click **Open Anyway** next to the Sokiable message.
 - **Windows:** run `Sokiable-windows-x64.exe` and in the SmartScreen dialog click
   **More info → Run anyway**.
 
